@@ -17,7 +17,6 @@ Commands:
   run-example <name>     Run one of the built-in examples (cube, star, bezier, anime)
   blender <subcommand>   Blender runner utility (check, run, render)
   audio <file>           Analyze beats and onsets for video cuts (audio --help)
-  invideo <command>      Run the InVideo CLI (invideo --help)
   info                   Display installed versions and system status
   help                   Show this help message
 
@@ -32,14 +31,6 @@ Examples:
 
 async function main() {
   const args = process.argv.slice(2);
-  if (args[0] === 'invideo') {
-    const entry = require.resolve('invideo/bin/invideo.js');
-    const result = spawnSync(process.execPath, [entry, ...args.slice(1)], { stdio: 'inherit' });
-    if (result.error) console.error(result.error.message);
-    process.exitCode = result.status ?? 1;
-    return;
-  }
-
   if (args[0] === 'audio') {
     const python = process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python';
     const interpreter = path.join(__dirname, '..', '.venv-audio', python);
