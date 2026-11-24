@@ -11,6 +11,7 @@ A programmatic video generation pipeline supporting **Three.js (3D)**, **Canvas 
 | **Vector Motion** | **SVG** (`@resvg/resvg-js`) | `npm i -g @resvg/resvg-js`, local | Ready |
 | **Animation Engine** | **Anime.js** (`animejs`) | `npm i -g animejs`, local | Ready |
 | **Video authoring** | **Remotion**, **HyperFrames** | Project-local via `npx` | Installed with `npm install` |
+| **Cloud video editing and generation** | **InVideo CLI** | `video-tools invideo` | Account sign-in required for service commands |
 | **Beat analysis** | **librosa**, FFmpeg | `video-tools audio` | Python environment setup below |
 | **3D Automation** | **Blender Runner** | `blender-runner` (CLI & Module) | Ready |
 | **Runtime & Host** | **Python** (3.11.9), **Node.js** (v22), **FFmpeg** (v8.0), **Chrome**, **Blender** (v5.3.0) | Global system PATH & shims | Ready |
@@ -60,6 +61,18 @@ video-tools audio "D:\Music\my song.mp3" --bpm 120 --fps 30
 Use `cuts[].frame` to place Remotion sequences and `cuts[].timeSeconds` to place HyperFrames clips. Use `beats` for rhythmic accents and `onsets` for individual attacks. Each marker includes a relative `strength` from 0 to 1. `--cut-every 4` starts from the first detected beat. The tool does not estimate downbeats or musical bars. If the detected attacks do not support a beat grid, `bpm` is `null` and the tool suggests cuts at spaced onsets. With no onsets, it returns an empty `cuts` array. Output goes to stdout when `-o` is omitted.
 
 From the tools directory, check the local render CLIs with `npx --no-install remotion versions` and `npx --no-install hyperframes doctor`.
+
+## InVideo CLI
+
+InVideo provides a browser-editable timeline for trimming and arranging clips, color grading, mixing audio, and exporting video. It can also generate assets through your InVideo account. The `video-tools` command forwards arguments to the installed CLI.
+
+```powershell
+video-tools invideo version
+video-tools invideo --help
+video-tools invideo auth login
+```
+
+Sign-in opens your browser. Asset uploads send files to InVideo, and model generation may consume account credits. [InVideo CLI documentation](https://github.com/invideoio/cli)
 
 ---
 
