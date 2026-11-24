@@ -1,0 +1,8 @@
+# Local credentials and generated files
+/.env
+/.env.*
+!/.env.example
+/.venv-audio/
+/node_modules/
+/out/
+__pycache__/

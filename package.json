@@ -1,0 +1,43 @@
+{
+  "name": "video-tools",
+  "version": "1.0.0",
+  "description": "Programmatic video rendering pipeline: Three.js, Canvas 2D, SVG, Anime.js, and Blender Runner",
+  "main": "src/index.js",
+  "bin": {
+    "video-tools": "./bin/video-tools.js",
+    "blender-runner": "./bin/blender-runner.js"
+  },
+  "scripts": {
+    "start": "node --env-file=.env.local src/brits-utbk-video.mjs",
+    "video:brits": "node --env-file=.env.local src/brits-utbk-video.mjs",
+    "example:cube": "node examples/three-cube.js",
+    "example:star": "node examples/canvas-star.js",
+    "example:bezier": "node examples/svg-bezier.js",
+    "example:anime": "node examples/anime-box.js",
+    "blender:check": "node bin/blender-runner.js check",
+    "blender:sample": "node bin/blender-runner.js run examples/blender-sample.py"
+  },
+  "keywords": [
+    "video",
+    "threejs",
+    "canvas2d",
+    "svg",
+    "animejs",
+    "blender",
+    "ffmpeg",
+    "headless"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.79.0",
+    "@napi-rs/canvas": "^1.1.1",
+    "@remotion/cli": "4.0.546",
+    "@resvg/resvg-js": "^2.6.2",
+    "animejs": "^4.5.0",
+    "hyperframes": "0.9.89",
+    "playwright": "^1.65.1",
+    "remotion": "4.0.546",
+    "three": "^0.187.0"
+  }
+}
