@@ -4,6 +4,24 @@ const path = require('path');
 const fs = require('fs');
 const { spawnSync } = require('node:child_process');
 
+function printFormats() {
+  console.log(`What we can make with Video Tools
+
+  Talking-head Short       Hooks, word captions, punch-ins and layered graphics
+  Comment-reply Short      Comment card, facial reactions and supporting cutaways
+  Comedy Short             Setup, pause, payoff, reaction clips and timed SFX
+  Before/after edit        Side-by-side comparison, reveals and screen inserts
+  Science Short            Presenter, illustrative B-roll and key-word captions
+  2d-motion-doodle         Photo collage, ink characters, animated annotations and synced sound
+  Animated documentary     Voice-over, original 2D scenes, timelines and diagrams
+  Music video              Beat-synced montage, motion and visual accents
+  kinetic-lyric-mv         Roto-depth behind-subject type, beat camera rig, deep glow and hard cutaways
+  Tutorial or explainer    Screen recordings, labels, diagrams and voice-over
+
+Start in chat with your topic, footage or links, and preferred platform.
+We'll agree on the brief, storyboard and dialogue before editing.`);
+}
+
 function printHelp() {
   console.log(`
 Video Tools CLI
@@ -14,9 +32,11 @@ Usage:
   video-tools <command> [options]
 
 Commands:
+  formats                Show video styles and how to start a brief
   run-example <name>     Run one of the built-in examples (cube, star, bezier, anime)
   blender <subcommand>   Blender runner utility (check, run, render)
   audio <file>           Analyze beats and onsets for video cuts (audio --help)
+  grade <file>           Color-grade SDR video locally (grade --help)
   info                   Display installed versions and system status
   help                   Show this help message
 
@@ -31,6 +51,22 @@ Examples:
 
 async function main() {
   const args = process.argv.slice(2);
+  if (args.length === 0 || args[0] === 'formats') {
+    printFormats();
+    if (args.length === 0) printHelp();
+    return;
+  }
+
+  if (args[0] === 'grade') {
+    try {
+      require('../src/video-grade')(args.slice(1));
+    } catch (error) {
+      console.error(`Color grading failed: ${error.message}`);
+      process.exitCode = 1;
+    }
+    return;
+  }
+
   if (args[0] === 'audio') {
     const python = process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python';
     const interpreter = path.join(__dirname, '..', '.venv-audio', python);
@@ -47,7 +83,7 @@ async function main() {
     return;
   }
 
-  if (args.length === 0 || args.includes('--help') || args.includes('-h') || args[0] === 'help') {
+  if (args.includes('--help') || args.includes('-h') || args[0] === 'help') {
     printHelp();
     return;
   }

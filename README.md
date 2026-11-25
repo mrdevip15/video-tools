@@ -2,6 +2,12 @@
 
 A programmatic video generation pipeline supporting **Three.js (3D)**, **Canvas 2D**, **SVG**, **Anime.js**, and headless **Blender Runner**.
 
+See the [video style guide](video-style.md) for short-form editing references and the [roadmap](ROADMAP.md) for the raw-footage workflow and future web app.
+
+Run `video-tools formats` to see what we can make. In Codex chat, use `$video-tools` with your video idea or footage. The agent develops the brief with you and presents a storyboard and draft dialogue or copy for approval before editing.
+
+For a narrated 2D educational Short that combines photographs, hand-drawn figures, and animated annotations, ask for the [`2d-motion-doodle` style](video-style.md#2d-motion-doodle).
+
 ## Tech Stack Overview
 
 | Category | Tool | Global Availability | Status |
@@ -60,6 +66,19 @@ video-tools audio "D:\Music\my song.mp3" --bpm 120 --fps 30
 Use `cuts[].frame` to place Remotion sequences and `cuts[].timeSeconds` to place HyperFrames clips. Use `beats` for rhythmic accents and `onsets` for individual attacks. Each marker includes a relative `strength` from 0 to 1. `--cut-every 4` starts from the first detected beat. The tool does not estimate downbeats or musical bars. If the detected attacks do not support a beat grid, `bpm` is `null` and the tool suggests cuts at spaced onsets. With no onsets, it returns an empty `cuts` array. Output goes to stdout when `-o` is omitted.
 
 From the tools directory, check the local render CLIs with `npx --no-install remotion versions` and `npx --no-install hyperframes doctor`.
+
+## Color grading
+
+For editable per-clip grades in Remotion, apply `colorCorrection()`, `curves()`, or `lut()` to the `effects` prop of `<Video>` from `@remotion/media`. The grade stays in the composition and can be adjusted before export. [Remotion color correction](https://www.remotion.dev/docs/color-correction)
+
+To grade a standalone SDR clip locally with FFmpeg, run the command from any folder:
+
+```powershell
+video-tools grade "D:\Footage\clip.mov" -o "D:\Footage\clip-graded.mp4" --exposure=0.25 --contrast 1.08 --saturation 0.9 --warmth 0.08
+video-tools grade "D:\Footage\clip.mov" -o "D:\Footage\clip-lut.mp4" --lut "D:\LUTs\Look.cube"
+```
+
+The command accepts exposure in stops, contrast, saturation, gamma, warmth, tint, and a 3D `.cube` LUT. The LUT runs after the adjustments and should match the source color space. The command writes a separate H.264 MP4 with AAC audio and refuses an existing output path. HDR footage requires a separate color-managed workflow. Run `video-tools grade --help` for argument ranges.
 
 ---
 
