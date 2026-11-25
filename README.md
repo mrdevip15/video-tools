@@ -12,6 +12,8 @@ For a beat-synced kinetic lyric MV with behind-subject roto-depth typography, a 
 
 For a song-cover teaser where the ex's chat bubbles and a glass phone float around the singer's head, ask for the [`floating-chat-mv` style](video-style.md#floating-chat-mv). A reusable Remotion template is in [`templates/floating-chat-mv`](templates/floating-chat-mv/README.md).
 
+Three AMV-inspired Short styles turn one performance take into different edits. [Last Light](video-style.md#last-light) uses cinematic light and original illustrated cutaways. [Cut the Signal](video-style.md#cut-the-signal) cuts on percussion with graphic split frames. [Unsent Letter](video-style.md#unsent-letter) uses a moving paper collage. The [Remotion template](templates/amv-shorts/README.md) includes the cut list and local render commands.
+
 ## FigCraft scene assets
 
 Use `$figcraft` when a scene calls for a designed title card, lower third, illustrated prop, or collage layer. Size the frame for the intended composition and name each layer that needs its own motion. Save the editable `.figcraft` file in the FigCraft works folder and record its filename, page, and exported frame names in the cut list.

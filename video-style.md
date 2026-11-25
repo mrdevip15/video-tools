@@ -74,6 +74,20 @@ A **9:16** (`1080 × 1920`, `30 fps`) teaser of roughly 38 s for a song cover or
 
 Reference implementation: [`templates/floating-chat-mv`](templates/floating-chat-mv/README.md). Edit `src/data/timeline.ts` for timings, copy, and bubble positions. Sample export: [`samples/floating-chat-mv/to-x-teaser.mp4`](samples/floating-chat-mv/to-x-teaser.mp4) ("To. X" cover by sua, source 1:25.0–2:03.5).
 
+### Last Light
+
+A cinematic performance Short that develops one visual motif across live footage and original illustration. Use a readable line on the opening portrait, alternate cool shadows with warm light, and bring the illustrated object back for an action timed to the vocal. The To. X edit uses a desk lamp that goes dark near the end, with an italic Georgia hook. It takes the warm-to-cold match cuts from [Stay](https://www.youtube.com/watch?v=B_Pd4EvwpQY) and the use of light as a transition from [Still Here](https://www.youtube.com/watch?v=5ROPhdB-A-U). [Sample](samples/amv-shorts/last-light.mp4)
+
+### Cut the Signal
+
+A percussive performance Short. Introduce the edit with an angled block of type, leave room for the vocal phrase, then cut between face, hand and microphone crops on successive attacks. Alternate full frames with diagonal splits and let the final wide crop hold. The To. X edit uses red and mint accents, Alegreya Sans Black, and the hook “Putus pola.” It pairs the close-up matches in Babyartmusicpickle’s *Pump It* with the contrasting red and blue visual accents from [Still Here](https://www.youtube.com/watch?v=5ROPhdB-A-U). [Sample](samples/amv-shorts/cut-the-signal.mp4)
+
+### Unsent Letter
+
+A performance Short designed like a letter laid on a desk. Give the matte-paper composition depth with photographs that still move, alternate wide and portrait framings on vocal phrases, and resolve the opening action by sealing the envelope. The To. X edit uses Amatic SC Bold for the handwritten hook. It draws on the shift from wide stage to microphone close-ups in 白玖ウタノ’s cover of *かくれんぼ*, and the use of intimate detail shots in [Stay](https://www.youtube.com/watch?v=B_Pd4EvwpQY). [Sample](samples/amv-shorts/unsent-letter.mp4)
+
+All three templates share the [AMV Shorts project](templates/amv-shorts/README.md). The reference videos inform the edit, and each exported shot comes from the To. X performance or original graphics.
+
 ## Editorial choices
 
 - **Required hook.** For Shorts, show a visual or text hook within the first three seconds. Check that it works with the sound muted. For long-form videos, build the hook into the thumbnail with a clear focal point and optional text. Check it at feed size and make sure it represents what the video delivers.
