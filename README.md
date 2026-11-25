@@ -31,6 +31,12 @@ New-Item -ItemType Directory -Path $assets -Force | Out-Null
 
 In Remotion, use `<Img src={staticFile('assets/title-card.png')} />` with `Img` and `staticFile` imported from `remotion`. Point `--public-dir` at the template's `public` folder. In HyperFrames, put the export under the composition's `assets/` directory and reference it with a relative path such as `./assets/title-card.png`. Set the position, timing, and motion in the composition. Check the render over the actual footage for transparency, safe margins, and legibility.
 
+## Poster design for video
+
+Use the bundled [`design-poster` skill](.agents/skills/design-poster/SKILL.md) for thumbnails, covers, promo graphics, and title cards that fill the frame. Set the canvas dimensions from the destination, then check the design at full size and at thumbnail size. Use FigCraft for editable layout when requested, or the skill's HTML/SVG workflow. For graphics inside the edit, import the export using the [scene asset workflow](#figcraft-scene-assets) and set its timing in the composition.
+
+The skill includes a layout lint for exported layer trees. The lint runs with Python 3. The HTML renderer uses Python Playwright, Chromium or Chrome, and Pillow.
+
 ## Tech Stack Overview
 
 | Category | Tool | Global Availability | Status |
