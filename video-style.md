@@ -52,7 +52,7 @@ An After Effects / viral MV-grade **9:16** (`1080 × 1920`, `30 fps`) kinetic ty
 - **Foreground kinetic choreography.** Use clean modern MV typography (`Montserrat`, `Noto Sans KR`, `Black Han Sans`, `Song Myung`) in luminous white `#FFFFFF` with multi-layer deep glow (`0 0 18px` white + `0 0 44px` cool ice halo), tracking-snap + blur-in entries, word-level elastic overshoot, and blur-dissolve exits. Rotate asymmetric placements inside phone safe zones (`y: 190..1540`) and keep Romanization + translations attached directly beneath each active kinetic block instead of a static bottom karaoke bar.
 - **Hard full-screen cutaways & atmosphere.** Cut away completely from footage on climax punchlines (3-frame off-white invert flash → pitch-black 3D perspective slams, literal blackout for lights-out moments, and rhythmic post-chorus flash cuts). Glue footage and typography together with drifting bokeh dust orbs, beat-synced anamorphic light leaks (`screen`), and fine film grain (`opacity ~0.045`).
 
-Reference implementation: `D:/WORK/testvideo/mv-project` (`To. X` cover by 수아 sua) and reusable matte script `src/extract-matte.py`.
+Reference implementation: [`templates/kinetic-lyric-mv`](templates/kinetic-lyric-mv/README.md) and reusable matte script [`src/extract-matte.py`](src/extract-matte.py). Edit `src/data/lyrics.ts` for synced lyrics, behind-subject words, and layout choreography. Sample export: [`samples/kinetic-lyric-mv/to-x-mv-short.mp4`](samples/kinetic-lyric-mv/to-x-mv-short.mp4) ("To. X" cover by 수아 sua, source 0:11.12–0:59.55).
 
 ### floating-chat-mv
 

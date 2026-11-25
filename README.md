@@ -8,6 +8,8 @@ Run `video-tools formats` to see what we can make. In Codex chat, use `$video-to
 
 For a narrated 2D educational Short that combines photographs, hand-drawn figures, and animated annotations, ask for the [`2d-motion-doodle` style](video-style.md#2d-motion-doodle).
 
+For a beat-synced kinetic lyric MV with behind-subject roto-depth typography, a unified camera rig, deep glow, and hard typographic cutaways, ask for the [`kinetic-lyric-mv` style](video-style.md#kinetic-lyric-mv). A reusable Remotion template is in [`templates/kinetic-lyric-mv`](templates/kinetic-lyric-mv/README.md) with a sample export at [`samples/kinetic-lyric-mv/to-x-mv-short.mp4`](samples/kinetic-lyric-mv/to-x-mv-short.mp4).
+
 For a song-cover teaser where the ex's chat bubbles and a glass phone float around the singer's head, ask for the [`floating-chat-mv` style](video-style.md#floating-chat-mv). A reusable Remotion template is in [`templates/floating-chat-mv`](templates/floating-chat-mv/README.md).
 
 ## Tech Stack Overview
