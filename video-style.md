@@ -12,6 +12,7 @@ Use this guide for original, high-quality, trend-informed short videos made from
 | [Bisa Seberapa Tua Pohon Sebenarnya?](https://www.youtube.com/shorts/F7Jty1BgM0Q) | Vertical science explainer with a presenter, literal B-roll, high-contrast single-word captions, and a numerical reveal. |
 | [Dinasti Keluarga Ini Bikin Orang-orang Kecanduan Massal](https://www.youtube.com/watch?v=872QubW-Gro) | Widescreen animated explainer with original character scenes, depth from foreground and background layers, and brief on-screen definitions. |
 | [Stay -「AMV」- Anime MV](https://www.youtube.com/watch?v=B_Pd4EvwpQY) | Behind-subject depth typography, glowing geometric sans-serifs, blur-dissolves, bokeh particles, and light-leak transitions. |
+| Memoris – Asisten AI Pribadi di WA (Instagram reel, `memorisdotid`) | Rapid two-part problem-hook captions, a reveal on the beat, chat bubbles floating out of a phone with light streaks, whip-blur cuts, a CTA, and a logo end card. |
 
 These cues come from sampled frames. Use original or licensed footage, graphics, and audio for production.
 
@@ -52,6 +53,26 @@ An After Effects / viral MV-grade **9:16** (`1080 × 1920`, `30 fps`) kinetic ty
 - **Hard full-screen cutaways & atmosphere.** Cut away completely from footage on climax punchlines (3-frame off-white invert flash → pitch-black 3D perspective slams, literal blackout for lights-out moments, and rhythmic post-chorus flash cuts). Glue footage and typography together with drifting bokeh dust orbs, beat-synced anamorphic light leaks (`screen`), and fine film grain (`opacity ~0.045`).
 
 Reference implementation: `D:/WORK/testvideo/mv-project` (`To. X` cover by 수아 sua) and reusable matte script `src/extract-matte.py`.
+
+### floating-chat-mv
+
+A **9:16** (`1080 × 1920`, `30 fps`) teaser of roughly 38 s for a song cover or performance. It turns a single static take into a short story: a relatable hook, the "ex" texting as chat bubbles and a glass phone floating around the singer's head, a typed goodbye, and a hard black-screen punchline. The structure follows the Memoris promo reel (problem hook → reveal → demo → CTA). The look comes from [kinetic-lyric-mv](#kinetic-lyric-mv), except that the floating chat UI is the story here, so the no-message-card rule does not apply.
+
+- **Beat-locked structure.** Every cut lands on a bar or beat from `video-tools audio`:
+  1. Hook (0–5.5 s): three relatable two-part questions that work on mute.
+  2. Chorus-hit reveal: 2-frame negative flash, zoom-slam, RGB split, and the giant title glowing behind the singer.
+  3. Floating chat: the phone appears and bubbles spawn from it with light streaks.
+  4. The goodbye is typed in a floating glass message bar and sent into the phone. The phone status changes and the bubbles burst into bokeh.
+  5. Hard black cutaway with two 3D word slams.
+  6. Back on footage with a giant word behind the singer.
+  7. Lip-synced 2×2 crop collage on the post-chorus, a CTA, and a black end card with the credit.
+- **Floating chat with real depth.** Build the roto matte with `src/extract-matte.py`. Run it on a 540 × 960 copy, because the script holds every frame in RAM, then `alphamerge` the alpha back onto the full-resolution clip. Bubbles with `z < 0` render between the footage and the matte, so they start tucked behind the hair, blurred and dimmer, and drift out. Bubbles with `z > 0` render in front. Tilt the glass phone (`rotateY ≈ −24°`) beside the face. Keep each bubble to two lines (`max-width ≈ 300px`, `width: max-content`), off the centre of the face, and inside the frame after camera zoom and tilt.
+- **Kinetic glow typography.** Set Montserrat in luminous white with a deep ice glow and a soft dark under-shadow for bright footage. Pair small wide-tracked sub lines (`56px`, `0.34em`) with big slammed main words (`≤225px`) that use an elastic overshoot, a glow flare on impact, a blur-in, and a blur-dissolve exit. Do not use the purple/blue gradient sticker captions from the Memoris reel; they were rejected in review as not epic.
+- **Camera and atmosphere.** Drive the footage, behind type, matte, and chat from one camera rig: handheld float, zoom-slams, a ±1.3° Dutch tilt that alternates per bar, and a beat punch. Add a giant outline "X" turning slowly behind the singer, a teal/warm `soft-light` wash, a vignette, bokeh dust, anamorphic light leaks on bar downbeats, and `overlay` grain.
+- **Copy and credits.** Write original lines in the audience's language. Never display song lyrics or lyric translations. Credit the cover artist and the original song on the end card.
+- **Prep.** Trim the video and the separate audio stream, then crop out burned-in subtitles in the 9:16 crop. Grade with `video-tools grade`. For dim, warm bedroom footage, `--exposure 0.45 --contrast 1.1 --saturation 1.08 --gamma 1.05 --tint 0.02` worked well.
+
+Reference implementation: [`templates/floating-chat-mv`](templates/floating-chat-mv/README.md). Edit `src/data/timeline.ts` for timings, copy, and bubble positions. Sample export: [`samples/floating-chat-mv/to-x-teaser.mp4`](samples/floating-chat-mv/to-x-teaser.mp4) ("To. X" cover by sua, source 1:25.0–2:03.5).
 
 ## Editorial choices
 

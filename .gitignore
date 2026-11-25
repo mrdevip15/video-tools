@@ -6,3 +6,9 @@
 /node_modules/
 /out/
 __pycache__/
+
+# Template working media (re-created by the prep steps in each template README)
+/templates/*/public/
+/templates/*/analysis/
+/templates/*/prep/*.mp4
+/templates/*/prep/*.webm

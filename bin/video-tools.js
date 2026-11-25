@@ -16,6 +16,7 @@ function printFormats() {
   Animated documentary     Voice-over, original 2D scenes, timelines and diagrams
   Music video              Beat-synced montage, motion and visual accents
   kinetic-lyric-mv         Roto-depth behind-subject type, beat camera rig, deep glow and hard cutaways
+  floating-chat-mv         Cover teaser: relatable hook, floating phone chat around the singer, glow type
   Tutorial or explainer    Screen recordings, labels, diagrams and voice-over
 
 Start in chat with your topic, footage or links, and preferred platform.

@@ -8,6 +8,8 @@ Run `video-tools formats` to see what we can make. In Codex chat, use `$video-to
 
 For a narrated 2D educational Short that combines photographs, hand-drawn figures, and animated annotations, ask for the [`2d-motion-doodle` style](video-style.md#2d-motion-doodle).
 
+For a song-cover teaser where the ex's chat bubbles and a glass phone float around the singer's head, ask for the [`floating-chat-mv` style](video-style.md#floating-chat-mv). A reusable Remotion template is in [`templates/floating-chat-mv`](templates/floating-chat-mv/README.md).
+
 ## Tech Stack Overview
 
 | Category | Tool | Global Availability | Status |
