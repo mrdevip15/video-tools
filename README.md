@@ -12,6 +12,25 @@ For a beat-synced kinetic lyric MV with behind-subject roto-depth typography, a 
 
 For a song-cover teaser where the ex's chat bubbles and a glass phone float around the singer's head, ask for the [`floating-chat-mv` style](video-style.md#floating-chat-mv). A reusable Remotion template is in [`templates/floating-chat-mv`](templates/floating-chat-mv/README.md).
 
+## FigCraft scene assets
+
+Use `$figcraft` when a scene calls for a designed title card, lower third, illustrated prop, or collage layer. Size the frame for the intended composition and name each layer that needs its own motion. Save the editable `.figcraft` file in the FigCraft works folder and record its filename, page, and exported frame names in the cut list.
+
+Export flat vector artwork as SVG. For artwork with raster effects, export PNG at the size it appears in the final frame. Use a transparent frame background for overlays. Export layers individually when they need separate timing or motion.
+
+From the repo root, a Remotion template can export a frame into its existing `public` directory structure. Set the design path, page, frame, and template to match the project.
+
+```powershell
+$figcraftCli = 'C:\Program Files\ArtCraft\FigCraft\figcraft-cli.exe'
+$design = Join-Path $env:USERPROFILE 'Documents\FigCraft\scene-assets.figcraft'
+$assets = 'templates/floating-chat-mv/public/assets'
+New-Item -ItemType Directory -Path $assets -Force | Out-Null
+& $figcraftCli export $design --page 'Scene assets' --node 'Title card' `
+  --out (Join-Path $assets 'title-card.png')
+```
+
+In Remotion, use `<Img src={staticFile('assets/title-card.png')} />` with `Img` and `staticFile` imported from `remotion`. Point `--public-dir` at the template's `public` folder. In HyperFrames, put the export under the composition's `assets/` directory and reference it with a relative path such as `./assets/title-card.png`. Set the position, timing, and motion in the composition. Check the render over the actual footage for transparency, safe margins, and legibility.
+
 ## Tech Stack Overview
 
 | Category | Tool | Global Availability | Status |
