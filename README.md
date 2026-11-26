@@ -30,6 +30,31 @@ For a song-cover teaser where the ex's chat bubbles and a glass phone float arou
 
 [Cut the Signal](video-style.md#cut-the-signal) cuts on percussion with graphic split frames. [Unsent Letter](video-style.md#unsent-letter) uses a moving paper collage. The two AMV-inspired Shorts share a [Remotion template](templates/amv-shorts/README.md) with the cut list and local render commands.
 
+## Studio
+
+Run `npm install` and `npm run studio`, then open [Craft Studio](http://127.0.0.1:4174/). The first startup downloads three pinned editor distributions and verifies their SHA-256 hashes. Subsequent starts use the local copies. Setup uses curl and tar. Media preparation and composition encoding use FFmpeg.
+
+One scene opens in three editable workspaces. FilmCraft owns the cut and sound tracks, EffectCraft owns the composition, and FigCraft owns the design layers. The local web entry points in `studio/craft/` extend the upstream WebAssembly apps. Each uses its original Rust editor and native document format. The package cache includes the upstream notices and third-party font licenses.
+
+- Choose a scene in the header. **Multi-view** shows all three canvases. Selecting one editor gives its controls the full window.
+- In FigCraft, select the layer or frame to send, then choose **Kirim artwork ke EffectCraft**. The exported artwork becomes a layer in the active composition. Its editable design stays in FigCraft.
+- **Kirim komposisi ke FilmCraft** renders the active composition frame by frame into an MP4. It replaces selected video clips, or the single video clip on V1. With multiple unselected V1 clips, it inserts a new video track at the playhead. Audio stays on its own tracks.
+- **Aset & beat** provides previews and separate keep/exclude choices for VO, music, SFX and VFX. Analyze audio to display waveform, tempo, onsets, loudness and cuts. Send cut markers to the native FilmCraft sequence. The [library rough-cut editor](http://127.0.0.1:4174/library) also supports external imports and independent MP4 exports.
+- **Simpan scene** and Ctrl+S save local working copies. The editor also saves on scene changes and after successful agent edits. The project directory defaults to `out/craft-studio/`. Use `VIDEO_STUDIO_DATA` and `VIDEO_STUDIO_PORT` to override it. Browser proxies for large MOV footage and WAV stems preserve the source files.
+
+### Work with multiple AI agents
+
+Connect an MCP client to `http://127.0.0.1:4174/mcp` with Streamable HTTP, or run `node <absolute path to video-tools>/studio/server.mjs --stdio` while the server is running. Open the combined editor in the browser you want the agents to control.
+
+1. Use `craft_roster` for the callsigns and their suggested roles. Call `craft_sessions`. Give each agent the **same session ID** to work in one open scene. The **Agen** panel displays that ID.
+2. Call `craft_command` with an agent name, editor, action and short label. Use `commands` with an optional command-name filter to discover native commands. Use `inspect` to read live state and its editor revision. Use `focus` with normalized pointer coordinates to show where an agent is looking.
+3. Use `execute` and explicit clip or layer IDs for changes. Separate editors have independent command queues. The same editor applies commands in arrival order. For an edit based on a previous read, pass `expectedRevision`. A mismatch returns a conflict before running the edit. Inspect again and re-evaluate the change.
+4. Open **Agen** to watch the command results, or enable **Ikuti workspace agen** to follow an agent across canvases. The cursors visualize focus. The native editor executes the commands directly.
+
+For example, two clients can call `markers.add` on FilmCraft and `clip.audioGain` on that same timeline, each under its own agent name. Existing `get_project`, `add_clip` and `render_project` tools continue operating on the library rough cut. Use `craft_command` for the native scene shown in the main workspace.
+
+Upstream editors are [FilmCraft](https://github.com/storytold/filmcraft), [EffectCraft](https://github.com/storytold/effectcraft), and [FigCraft](https://github.com/storytold/figcraft).
+
 ## FigCraft scene assets
 
 Use `$figcraft` when a scene calls for a designed title card, lower third, illustrated prop, or collage layer. Size the frame for the intended composition and name each layer that needs its own motion. Save the editable `.figcraft` file in the FigCraft works folder and record its filename, page, and exported frame names in the cut list.

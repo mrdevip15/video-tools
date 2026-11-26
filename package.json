@@ -8,6 +8,8 @@
     "blender-runner": "./bin/blender-runner.js"
   },
   "scripts": {
+    "studio": "node studio/server.mjs",
+    "studio:mcp": "node studio/server.mjs --stdio",
     "start": "node --env-file=.env.local src/brits-utbk-video.mjs",
     "video:brits": "node --env-file=.env.local src/brits-utbk-video.mjs",
     "example:cube": "node examples/three-cube.js",
@@ -31,6 +33,7 @@
   "license": "MIT",
   "dependencies": {
     "@elevenlabs/elevenlabs-js": "^2.79.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@napi-rs/canvas": "^1.1.1",
     "@remotion/cli": "4.0.546",
     "@resvg/resvg-js": "^2.6.2",
@@ -38,6 +41,8 @@
     "hyperframes": "0.9.89",
     "playwright": "^1.65.1",
     "remotion": "4.0.546",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "ws": "^8.23.0",
+    "zod": "^3.25.76"
   }
 }

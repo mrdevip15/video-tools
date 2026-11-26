@@ -116,6 +116,7 @@ Both styles share the [AMV Shorts project](templates/amv-shorts/README.md). The 
 
 - **Required hook.** For Shorts, show a visual or text hook within the first three seconds. Check that it works with the sound muted. For long-form videos, build the hook into the thumbnail with a clear focal point and optional text. Check it at feed size and make sure it represents what the video delivers.
 - **Structure.** Organize the edit around setup, escalation, and payoff.
+- **Food scenes.** Hold the first clear shot long enough to see the dish and its texture. Give the preparation, lift or pour, first bite, and reaction their own time on screen. Keep the best eating sound or exchange intact. When the cut needs to be shorter, trim travel and setup first.
 - **Dialogue and captions.** Use short, word-timed phrases. Emphasize key words, verify names and language, and keep captions clear of faces and platform controls.
 - **Punch-ins and overlays.** Use zooms, freeze frames, masks, split screens, and screen inserts when they clarify a point or land a joke. Keep the main subject readable in a vertical crop.
 - **Comedy.** Keep the pause that sets up the joke. Place the reaction insert or sound accent at the payoff. Useful cues include `double take`, `awkward stare`, `cartoon bonk`, `record scratch`, `crickets`, and `sad trombone`.

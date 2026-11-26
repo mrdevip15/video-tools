@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141511">
+  <title>Studio · Video Tools</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">V</span><span>Studio</span></div>
+    <div class="project-bar"><span aria-hidden="true">/</span><button id="project-title" class="project-title">Day 4 Jepang</button><span id="revision" class="muted">Membuka proyek…</span></div>
+    <div class="top-actions"><button id="mcp" class="button secondary"><span class="status-dot" aria-hidden="true"></span> MCP</button><button id="export" class="button primary">Ekspor MP4</button></div>
+  </header>
+  <main class="workbench">
+    <section class="library pane">
+      <div class="pane-title"><h1>Library</h1><button id="import" class="button secondary">+ Impor</button><input id="file" type="file" accept="video/*,audio/*,.m4a,.mov,.flac" hidden></div>
+      <nav id="categories" class="categories" aria-label="Kategori aset">
+        <button data-group="all" aria-pressed="true">Semua</button>
+        <button data-group="edit" aria-pressed="false">Video</button>
+        <button data-group="vo" aria-pressed="false">VO</button>
+        <button data-group="music" aria-pressed="false">Musik</button>
+        <button data-group="sfx" aria-pressed="false">SFX</button>
+        <button data-group="vfx" aria-pressed="false">VFX</button>
+      </nav>
+      <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Cari aset…" aria-label="Cari aset"></label>
+      <p id="asset-count" class="muted library-count"></p>
+      <div id="assets" class="asset-grid" aria-label="Aset library"></div>
+    </section>
+
+    <section class="monitor pane" aria-label="Monitor video">
+      <div class="pane-title monitor-title">
+        <div><p class="overline" id="mode-label">MONITOR</p><h2 id="monitor-label">Timeline</h2></div>
+        <button id="program" class="button secondary" hidden>Kembali ke timeline</button>
+        <span class="ratio" id="ratio">16:9</span>
+      </div>
+      <div class="monitor-body" id="monitor-body">
+        <div class="picture" id="picture">
+          <video id="screen" playsinline preload="metadata" aria-label="Video preview"></video>
+          <video id="source-video" controls playsinline preload="metadata" aria-label="Preview aset video" hidden></video>
+          <div id="monitor-empty" class="monitor-empty" hidden><span aria-hidden="true">◎</span><p>Pilih video atau tambahkan klip.</p></div>
+          <div id="audio-preview" class="audio-preview" hidden><span class="sound-mark" aria-hidden="true">♪</span><p id="audio-name"></p><audio id="source-audio" controls preload="none"></audio></div>
+        </div>
+      </div>
+      <div class="transport" id="transport">
+        <output id="clock" aria-label="Waktu playhead">00:00:00</output>
+        <div class="transport-buttons">
+          <button id="rewind" class="button icon" title="Ke awal" aria-label="Ke awal">|◀</button>
+          <button id="play" class="button primary icon play" aria-label="Putar">▶</button>
+          <button id="forward" class="button icon" title="Ke akhir" aria-label="Ke akhir">▶|</button>
+        </div>
+        <span class="muted" id="monitor-format">1080p · 30 fps</span>
+      </div>
+    </section>
+
+    <aside class="inspector pane">
+      <div class="inspector-tabs" aria-label="Panel editor">
+        <button data-panel="edit" aria-pressed="true">Klip</button><button data-panel="beat" aria-pressed="false">Audio &amp; Beat</button><button data-panel="craft" aria-pressed="false">Craft</button>
+      </div>
+      <div id="inspect-content" class="inspect-content"></div>
+    </aside>
+
+    <section class="timeline pane">
+      <div class="pane-title timeline-title">
+        <h2>Timeline</h2>
+        <div class="timeline-actions"><button id="split" class="button secondary" disabled>Split</button><button id="remove" class="button secondary" disabled>Hapus</button><label class="zoom">Zoom <input id="zoom" type="range" min="24" max="168" value="100" aria-label="Zoom timeline"></label></div>
+      </div>
+      <div id="lane-scroll" class="lane-scroll"><div id="lane-grid" class="lane-grid"></div></div>
+    </section>
+  </main>
+  <footer class="statusbar"><span id="status" role="status">Memuat library…</span><span class="muted" id="status-project">Proyek lokal</span></footer>
+  <dialog id="dialog"><form id="dialog-content" method="dialog"></form></dialog>
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>

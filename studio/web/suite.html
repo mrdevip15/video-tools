@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1a1b1f"><title>Craft Studio · Video Tools</title>
+  <link rel="stylesheet" href="/suite.css">
+</head>
+<body>
+  <header>
+    <strong class="brand">Craft Studio</strong>
+    <select id="scene" aria-label="Scene yang diedit"></select>
+    <nav aria-label="Workspace">
+      <button data-tab="filmcraft" aria-pressed="true">FilmCraft</button>
+      <button data-tab="effectcraft">EffectCraft</button>
+      <button data-tab="figcraft">FigCraft</button>
+    </nav>
+    <div class="head-actions">
+      <button id="multi" aria-pressed="false" title="Tampilkan ketiga canvas">Multi-view</button>
+      <button id="library">Aset &amp; beat</button>
+      <button id="agents">Agen <span id="agent-count">0</span></button>
+    </div>
+  </header>
+  <div class="workspace">
+    <main id="canvases" aria-label="Canvas editor"></main>
+    <aside id="drawer" hidden>
+      <div class="panel-head"><h1 id="panel-title"></h1><button id="close" aria-label="Tutup panel">×</button></div>
+      <section id="crew" hidden>
+        <label class="check"><input id="follow" type="checkbox"> Ikuti workspace agen</label>
+        <ul id="roster" aria-label="Tim editor"></ul>
+        <p class="sub">Kursor menunjukkan fokus agen. Perintah dan hasil di bawah berasal dari MCP.</p>
+        <code id="endpoint"></code><small id="session-id"></small><button id="copy">Salin URL MCP</button>
+        <ol id="feed" aria-live="polite"></ol>
+        <p id="empty-feed" class="sub">Belum ada tindakan agen di sesi ini.</p>
+      </section>
+      <section id="assets" hidden>
+        <select id="group" aria-label="Kategori aset"><option value="">Semua aset</option><option value="vo">VO</option><option value="music">Musik</option><option value="sfx">SFX</option><option value="vfx">VFX</option><option value="edit">Video</option></select>
+        <select id="asset" aria-label="Aset"></select><div id="preview"></div>
+        <div class="row"><button id="keep">Masuk</button><button id="exclude">Keluar</button></div>
+        <details><summary>Tabel pilihan aset</summary><table id="choices">
+          <thead><tr><th>Aset</th><th>Masuk</th><th>Keluar</th></tr></thead><tbody></tbody>
+        </table></details>
+        <button id="to-bin">Impor ke bin FilmCraft</button>
+        <h2>Audio &amp; beat</h2>
+        <div class="row"><label>BPM acuan<input id="bpm" type="number" min="20" max="400" placeholder="Auto"></label>
+        <label>Beat per cut<input id="period" type="number" min="1" max="32" value="4"></label></div>
+        <button id="analyze">Analisis audio</button><div id="analysis"></div>
+        <a href="/library" target="_blank" rel="noopener">Buka library lengkap ↗</a>
+      </section>
+    </aside>
+  </div>
+  <footer><span id="status" role="status">Membuka scene…</span><button id="transfer" hidden></button><button id="save">Simpan scene</button></footer>
+  <script type="module" src="/suite.mjs"></script>
+</body></html>
