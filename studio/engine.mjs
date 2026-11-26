@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { scanCatalog, publicAsset, asComponent } from './catalog.mjs';
 import {componentFiles} from './components.mjs';
+import {availableInLibrary,defaultLibraryProject} from './libraries.mjs';
 import { selectTheme } from './themes.mjs';
 
 export const tracks = ['video', 'vo', 'music', 'sfx'];
@@ -175,6 +176,7 @@ export async function createEngine(root, work) {
     await save(projectFile,project);
   }
   project.choices ??= {};
+  project.libraryProjects ??= [defaultLibraryProject];
   for(const id of [...catalog.keys()].filter(id=>/^(A|B|C|(VO|MUS|SFX|VFX)-[ABC])$/.test(id))) {
     project.choices[id] ??= 'keep';
   }
@@ -196,6 +198,9 @@ export async function createEngine(root, work) {
     if(!entry) throw fail('Aset tidak ditemukan: '+id,404);
     return entry;
   };
+  function checkLibraryProject(id) {
+    if(id && !project.libraryProjects.some(p=>p.id===id)) throw fail('Proyek library tidak ditemukan.',404);
+  }
   const materialize=componentFiles(run);
   const snapshot=()=>{
     const choices={...project.choices};
@@ -255,19 +260,34 @@ export async function createEngine(root, work) {
 
   const operations={
     list_assets: ({group}={})=>Array.from(catalog.values()).filter(item=>!item.componentOnly && (!group||item.group===group)).map(publicAsset),
-    list_components: ({group}={})=>Array.from(catalog.values()).map(asComponent).filter(a=>a && (!group||a.group===group)),
-    import_media: async ({file,group})=>{
+    list_library_projects:()=>project.libraryProjects,
+    create_library_project:({name,revision},actor)=>mutate(revision,actor,draft=>{
+      if(draft.libraryProjects.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase())) {
+        throw fail('Nama proyek library sudah dipakai.',409);
+      }
+      draft.libraryProjects.push({id:randomUUID(),name});
+    }),
+    list_components: ({group,scope,projectId}={})=>{
+      checkLibraryProject(projectId);
+      return Array.from(catalog.values()).map(asComponent).filter(a=>a && (!group||a.group===group) &&
+        (!scope||a.scope===scope) && (a.scope!=='project'||a.projectId===projectId));
+    },
+    import_media: async ({file,group,projectId})=>{
       const actual=await realpath(path.resolve(root,file));
       const relative=path.relative(await realpath(root),actual);
       if(!relative || path.isAbsolute(relative) || relative==='..' || relative.startsWith('..'+path.sep)) {
         throw fail('Impor MCP menerima media dari folder repo ini.',403);
       }
       if(!(await stat(actual)).isFile()) throw fail('Pilih file audio atau video.');
-      return upload(createReadStream(actual),path.basename(actual),group);
+      return upload(createReadStream(actual),path.basename(actual),group,projectId);
     },
     get_project: snapshot,
-    get_agent_references:({agent})=>(project.references?.[agent]||[]).map(id=>asComponent(asset(id))).filter(Boolean)
-      .map(a=>({...a,note:project.referenceNotes?.[agent]?.[a.id]||''})),
+    get_agent_references:({agent,projectId})=>{
+      checkLibraryProject(projectId);
+      return (project.references?.[agent]||[]).map(id=>asComponent(asset(id)))
+        .filter(a=>a && availableInLibrary(a,{projectId,includePrivate:true}))
+        .map(a=>({...a,note:project.referenceNotes?.[agent]?.[a.id]||''}));
+    },
     set_agent_reference:({agent,assetId,assigned,note,revision},actor)=>mutate(revision,actor,draft=>{
       if(assigned && !asComponent(asset(assetId))) throw fail('Pilih komponen dari galeri.');
       draft.references??={};draft.referenceNotes??={};draft.referenceNotes[agent]??={};
@@ -279,7 +299,11 @@ export async function createEngine(root, work) {
       draft.references[agent]=[...ids];
     }),
     create_theme_scene:input=>startJob('draft tema',async directory=>{
-      const plan=await selectTheme(input,operations.list_components(),structuredClone(snapshot()),directory);
+      checkLibraryProject(input.projectId);
+      const components=operations.list_components(input).filter(a=>input.planner==='codex'?a.scope==='global':availableInLibrary(a,input));
+      const preferences=structuredClone(snapshot());
+      if(input.planner==='codex') {preferences.references={};preferences.referenceNotes={};}
+      const plan=await selectTheme(input,components,preferences,directory);
       const key=path.basename(directory);
       const name=plan.name+' · '+key.slice(0,4);
       const durations=new Map(await Promise.all(Object.values(plan.picks).filter(Boolean).map(async id=>{
@@ -386,7 +410,8 @@ export async function createEngine(root, work) {
     }),
   };
 
-  async function upload(req,name,group) {
+  async function upload(req,name,group,projectId) {
+    checkLibraryProject(projectId);
     const extension=path.extname(name).toLowerCase();
     const image=['.png','.jpg','.jpeg','.webp'].includes(extension);
     if(!image && !['.mp4','.mov','.webm','.m4v','.mp3','.wav','.m4a','.ogg','.flac','.aac'].includes(extension))
@@ -418,13 +443,14 @@ export async function createEngine(root, work) {
             ['-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart']),prepared]);
       }
       const entry={id,name:path.basename(name,extension),type:image?'image':picture?'video':'audio',group:group || (image?'vfx':picture?'edit':'sfx'),componentOnly:image,
+        scope:projectId?'project':'private',projectId:projectId || undefined,
         detail:'Media impor lokal.',file:prepared,native:{},duration,embeddedAudio:Boolean(sound)};
       await locked(async()=>{
         await save(importedFile,[...imported,entry]);
         imported.push(entry);
         catalog.set(id,entry);
       });
-      return publicAsset(entry);
+      return asComponent(entry) || publicAsset(entry);
     } catch(error) { await rm(file,{force:true}); throw error; }
   }
   const thumb=id=>{

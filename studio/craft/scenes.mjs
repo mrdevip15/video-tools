@@ -10,6 +10,7 @@ const kinds = ['filmcraft','effectcraft','figcraft'];
 const mediaExt = /^\.(mp4|mov|m4v|webm|mkv|wav|mp3|m4a|aac|flac|ogg|aiff?|png|webp|jpe?g|gif|svg|tiff?)$/i;
 const invalid = (message,status=400) => Object.assign(new Error(message),{status});
 const hash = input => createHash('sha256').update(input).digest('hex');
+const mediaName=filename=>path.parse(filename).name.replace(/^[a-f\d]{8}-/i,'');
 async function optional(file) {
   try { return await readFile(file); }
   catch (error) { if (error.code !== 'ENOENT') throw error; return null; }
@@ -20,13 +21,21 @@ export async function createScenes(root, work, engine) {
   const blobs = path.join(directory, 'media');
   await mkdir(blobs, {recursive:true});
   const sources = new Map(), building = new Map(), manifests = new Map();
-  async function register(actual,app) {
-    const {mtimeMs,size}=await stat(actual), extension=path.extname(actual).toLowerCase();
+  const localMedia=actual=>[root,path.join(work,'media')].some(dir=>{
+    const relative=path.relative(dir,actual);
+    return relative!=='..' && !relative.startsWith('..'+path.sep) && !path.isAbsolute(relative);
+  });
+  async function register(actual,app,{allowMissing=false}={}) {
+    const info=await stat(actual).catch(error=>{
+      if(allowMissing && error.code==='ENOENT') return null;
+      throw error;
+    });
+    const {mtimeMs,size}=info || {},extension=path.extname(actual).toLowerCase();
     const proxy=app==='filmcraft' && /\.(wav|mp3|flac|ogg|aiff?)$/.test(extension) ? 'audio' :
       extension==='.mov' && size>32*1024*1024 ? 'video' : null;
     const key=hash(actual+'|'+mtimeMs+'|'+size);
     const ext=proxy==='audio'?'.m4a':proxy==='video'?'.mp4':extension;
-    sources.set(key+ext,{actual,proxy});
+    sources.set(key+ext,{actual,proxy,wasMissing:!info});
     return {name:key.slice(0,8)+'-'+path.parse(actual).name+ext,url:'/scene-media/'+key+ext};
   }
   const assets = engine.operations.list_assets();
@@ -52,15 +61,12 @@ export async function createScenes(root, work, engine) {
     for (const item of Object.values(items)) {
       const ref = app === 'filmcraft' ? item.kind?.Media?.media?.File : item.kind;
       if (typeof ref?.path !== 'string' || !ref.path) continue;
-      const actual = await realpath(path.resolve(path.dirname(source),ref.path));
-      const local=[root,path.join(work,'media')].some(dir=>{
-        const relative=path.relative(dir,actual);
-        return relative!=='..' && !relative.startsWith('..'+path.sep) && !path.isAbsolute(relative);
-      });
-      if (!local || !mediaExt.test(path.extname(actual))) {
+      const requested=path.resolve(path.dirname(source),ref.path);
+      const actual=await realpath(requested).catch(error=>{if(error.code==='ENOENT') return requested;throw error;});
+      if (!localMedia(actual) || !mediaExt.test(path.extname(actual))) {
         throw invalid('Media proyek berada di luar library: '+path.basename(actual));
       }
-      const {name,url}=await register(actual,app);
+      const {name,url}=await register(actual,app,{allowMissing:true});
       ref.path = (app === 'filmcraft'?'/files/':'/')+name;
       files.set(ref.path,{path:ref.path,url});
     }
@@ -73,7 +79,20 @@ export async function createScenes(root, work, engine) {
     if (!manifests.has(key)) manifests.set(key,original(id,app).catch(error=>{manifests.delete(key);throw error;}));
     const base = await manifests.get(key);
     const saved = await optional(file);
-    return saved ? JSON.parse(saved) : {...base,version:0};
+    if(!saved) return {...base,version:0};
+    const state=JSON.parse(saved);
+    for(const file of state.files) {
+      const token=file.url.startsWith('/scene-media/') && file.url.split('/').at(-1);
+      if(!token || sources.has(token)) continue;
+      const originals=base.files.filter(entry=>mediaName(entry.path)===mediaName(file.path));
+      if(originals.length!==1) continue;
+      const source=sources.get(originals[0].url.split('/').at(-1));
+      if(!source?.wasMissing) continue;
+      const extension=path.extname(token);
+      const proxy=extension===path.extname(source.actual).toLowerCase()?null:extension==='.m4a'?'audio':'video';
+      sources.set(token,{...source,proxy});
+    }
+    return state;
   };
   let saving = Promise.resolve();
   function save(id,app,state) {
@@ -100,6 +119,10 @@ export async function createScenes(root, work, engine) {
     if (uploaded) return path.join(blobs,token);
     const source = sources.get(token);
     if (!source) throw invalid('Media tidak ditemukan.',404);
+    if(source.wasMissing) {
+      const actual=await realpath(source.actual);
+      if(!localMedia(actual)) throw invalid('Media proyek berada di luar library.');
+    }
     if (!source.proxy) return source.actual;
     const target = path.join(directory,token);
     if (await stat(target).catch(()=>null)) return target;

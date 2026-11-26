@@ -74,6 +74,9 @@ aside.gallery{width:clamp(360px,32vw,525px);padding:16px;scrollbar-gutter:stable
 .asset-card[data-choice=keep]::after,.asset-card[data-choice=exclude]::after{position:absolute;top:3px;right:3px;border-radius:50%;width:16px;height:16px;text-align:center;line-height:16px;background:#192027e6}
 .asset-card[data-choice=keep]::after{content:'✓';color:#aad6ac}.asset-card[data-choice=exclude]::after{content:'×';color:#e6a198}
 #component-groups{display:flex;flex-wrap:wrap;gap:5px}
+#library-scopes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#project-library select,#create-library-project input{flex:1;min-width:0;margin:0;width:auto}
+#project-library button,#create-library-project button{flex:0 0 auto}
 #component-groups button{padding:5px 9px;font-weight:550}#asset-search{width:100%}
 #asset-grid:not([data-category=vfx]){grid-template-columns:minmax(0,1fr);gap:4px}
 #asset-grid:not([data-category=vfx]) .asset-card{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(45px,24%);align-items:center;gap:6px;padding:6px 12px 6px 7px}

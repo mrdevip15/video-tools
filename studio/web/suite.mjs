@@ -4,12 +4,17 @@ import {library} from './library.mjs';
 import {filmMenu} from './film-menu.mjs';
 
 const $=id=>document.getElementById(id);
-const panes=new Map(), runtimes=new Map(), mounting=new Map(), queues=new Map();
+const panes=new Map(), runtimes=new Map(), mounting=new Map(), queues=new Map(), offline=new Map();
 let scene,scenes,editor='filmcraft',multi=false,switching=false,announce=()=>{};
 let refreshGallery,filmTitle;
 function status(message,error=false){$('status').textContent=message;$('status').title=message;$('status').classList.toggle('error',error);}
 function report(err){status(err.message || String(err),true);}
-async function load(app) {
+function showMediaRecovery() {
+  const files=offline.get(editor) || [];
+  $('recover-media').hidden=!files.length;
+  $('recover-media').title=files.join('\n');
+}
+async function load(app,{allowOffline=false}={}) {
   if(runtimes.has(app)) return runtimes.get(app);
   if(switching) throw new DOMException('Scene sedang berganti.','AbortError');
   const pane=panes.get(app), mask=pane.querySelector('.loading');
@@ -17,9 +22,13 @@ async function load(app) {
   const progress=label=>{mask.textContent=names[app]+' · '+target.name+' · '+label+'…';};
   mounting.set(app,controller);
   mask.hidden=false;progress('Memulai editor');
-  const promise=mount(pane.querySelector('.surface'),target,app,saveOne,controller.signal,progress).then(r=>{
+  const promise=mount(pane.querySelector('.surface'),target,app,saveOne,controller.signal,progress,{allowOffline}).then(r=>{
     mask.hidden=true;
-    if(editor===app) status(target.name);
+    offline.set(app,r.missing);
+    if(editor===app) {
+      showMediaRecovery();
+      status(target.name+(r.missing.length?' · '+r.missing.length+' media offline':''));
+    }
     return r;
   }).catch(error=>{
     runtimes.delete(app);
@@ -27,7 +36,12 @@ async function load(app) {
     const message=error.name==='TimeoutError'?'Pemuatan media habis waktu.':'';
     mask.replaceChildren(document.createTextNode(message || error.message));
     const retry=document.createElement('button');retry.textContent='Coba lagi';
-    retry.onclick=()=>focus(app);mask.append(retry);throw error;
+    retry.onclick=()=>focus(app);mask.append(retry);
+    if(error.mediaFailure) {
+      const skip=document.createElement('button');skip.textContent='Buka dengan media offline';
+      skip.onclick=()=>load(app,{allowOffline:true}).catch(report);mask.append(skip);
+    }
+    throw error;
   }).finally(()=>mounting.delete(app));
   runtimes.set(app,promise);return promise;
 }
@@ -51,6 +65,7 @@ function focus(app) {
   $('transfer').hidden=app==='filmcraft';
   $('compact-film').hidden=app!=='filmcraft' && !multi;
   $('transfer').textContent=app==='figcraft'?'Kirim artwork ke EffectCraft':'Kirim komposisi ke FilmCraft';
+  showMediaRecovery();
   announce();return load(app).catch(error=>{if(error.name!=='AbortError') report(error);});
 }
 function saveOne(app) {return run(app,r=>r.checkpoint()).then(()=>status(scene.name+' · Tersimpan')).catch(report);}
@@ -60,9 +75,9 @@ async function saveAll() {
   await Promise.all(ready.map(app=>run(app,r=>r.checkpoint())));
   status(scene.name+' · Tersimpan');
 }
-async function setScene(next,nextEditor=editor) {
+async function setScene(next,nextEditor=editor,{reload=false}={}) {
   if(switching || !next) return;
-  if(scene?.id===next.id) {if(nextEditor!==editor) await focus(nextEditor);return;}
+  if(scene?.id===next.id && !reload) {if(nextEditor!==editor) await focus(nextEditor);return;}
   $('scene').disabled=true;switching=true;
   try {
     const ready=[...runtimes].filter(([app])=>!mounting.has(app));
@@ -73,7 +88,7 @@ async function setScene(next,nextEditor=editor) {
     await Promise.all(queues.values());
     for(const [,promise] of ready) await (await promise).checkpoint();
     for(const pane of panes.values()) pane.querySelector('iframe')?.remove();
-    runtimes.clear();queues.clear();scene=next;
+    runtimes.clear();queues.clear();offline.clear();scene=next;
     localStorage.setItem('craft.studio.scene',scene.id);filmTitle(scene);
     status('Membuka '+scene.name+'…');
   } finally {switching=false;$('scene').value=scene?.id || '';$('scene').disabled=false;announce();}
@@ -144,6 +159,7 @@ $('library').onclick=()=>drawer('assets');$('agents').onclick=()=>drawer('crew')
 $('endpoint').textContent=location.origin+'/mcp';
 $('copy').onclick=()=>navigator.clipboard.writeText($('endpoint').textContent).then(()=>status('URL MCP disalin.')).catch(report);
 $('save').onclick=()=>saveAll().catch(report);$('transfer').onclick=()=>transfer().catch(report);
+$('recover-media').onclick=()=>setScene(scene,editor,{reload:true}).catch(report);
 addEventListener('message',event=>{
   if(event.origin!==location.origin || event.source!==panes.get('filmcraft').querySelector('iframe')?.contentWindow) return;
   const msg=event.data;

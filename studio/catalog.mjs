@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import {componentSources} from './components.mjs';
+import {libraryLocation} from './libraries.mjs';
 
 const labels = { VO: 'vo', Music: 'music', SFX: 'sfx', VFX: 'vfx' };
 const descriptions = {
@@ -96,7 +97,7 @@ export function publicAsset(asset) {
 
 // Old rough cuts use scene renders by ID. The gallery exposes the independently usable media only.
 export function asComponent(asset) {
-  if(asset.type==='audio') return {...publicAsset(asset),group:asset.id.startsWith('ROOM-')?'ambience':asset.group};
-  if(asset.group==='vfx' && (asset.componentOnly || asset.id.startsWith('IMPORT-'))) return publicAsset(asset);
-  return null;
+  const location=libraryLocation(asset);
+  if(!location || (asset.type!=='audio' && asset.group!=='vfx')) return null;
+  return {...publicAsset(asset),...location};
 }

@@ -13,6 +13,7 @@ import { liveEditors } from './craft/live.mjs';
 import { encoderSockets } from './craft/encode.mjs';
 import { crew } from './crew.mjs';
 import { themes } from './themes.mjs';
+import { defaultLibraryProject } from './libraries.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url)), root=path.dirname(here);
 const port=Number(process.env.VIDEO_STUDIO_PORT||4174);
@@ -108,8 +109,10 @@ if(process.argv.includes('--stdio')) {
         return await transport.handleRequest(req,res,await body(req));
       }
       if(pathname==='/api/workspace'&&method==='GET') {
+        const projectId=url.searchParams.get('projectId') ?? defaultLibraryProject.id;
         return send(res,200,{project:engine.operations.get_project(),assets:engine.operations.list_assets(),
-          components:engine.operations.list_components(),looks,themes:themes.map(({id,name})=>({id,name})),tools:Object.keys(tools),mcp:origin+'/mcp'});
+          components:engine.operations.list_components({projectId}),libraryProjectId:projectId,
+          looks,themes:themes.map(({id,name})=>({id,name})),tools:Object.keys(tools),mcp:origin+'/mcp'});
       }
       if(pathname==='/api/project'&&method==='GET') return send(res,200,engine.operations.get_project());
       if(pathname==='/api/tool'&&method==='POST') {
@@ -117,7 +120,7 @@ if(process.argv.includes('--stdio')) {
         return send(res,200,{result:await execute(name,input,client==='mcp'?'mcp':'studio')});
       }
       if(pathname==='/api/import'&&method==='POST') {
-        return send(res,201,await engine.upload(req,url.searchParams.get('name')||'',url.searchParams.get('group')));
+        return send(res,201,await engine.upload(req,url.searchParams.get('name')||'',url.searchParams.get('group'),url.searchParams.get('projectId')));
       }
       if(!['GET','HEAD'].includes(method)) return send(res,405,{error:'Metode tidak didukung.'});
       if(pathname==='/crew.mjs') return await sendFile(req,res,path.join(here,'crew.mjs'));

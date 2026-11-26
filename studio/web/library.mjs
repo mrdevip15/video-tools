@@ -16,12 +16,19 @@ export async function library({run,focus,status,report,refreshScenes,openScene})
   const $=id=>document.getElementById(id);
   let workspace=await (await request('/api/workspace')).json();
   let project=workspace.project, analysis, visible=[];
-  let selectedId,category='sfx',analysisPending=false;
+  let selectedId,category='sfx',scope='global',autoMode=false,analysisPending=false,revision=0;
+  const previousProject=localStorage.getItem('craft.studio.libraryProject');
+  let projectId=previousProject==='' || project.libraryProjects.some(p=>p.id===previousProject)
+    ? previousProject : workspace.libraryProjectId;
+  const workspaceURL=id=>'/api/workspace?'+new URLSearchParams({projectId:id});
+  if(projectId!==workspace.libraryProjectId) {workspace=await (await request(workspaceURL(projectId))).json();project=workspace.project;}
   const find=id=>workspace.components.find(a=>a.id===id);
   const current=()=>find(selectedId);
   function accept(snapshot) {if(snapshot.revision>=project.revision) project=snapshot;}
   function showAsset(id) {
-    if(!visible.some(a=>a.id===id)) {category=find(id).group;$('asset-search').value='';}
+    if(!visible.some(a=>a.id===id)) {
+      const asset=find(id);scope=asset.scope;category=asset.group;$('asset-search').value='';updateScopes();
+    }
     selectedId=id;list();$('asset-detail').scrollIntoView({block:'nearest'});
   }
   async function choose(id,choice) {
@@ -67,7 +74,7 @@ export async function library({run,focus,status,report,refreshScenes,openScene})
   }
   function list() {
     const search=$('asset-search').value.trim().toLocaleLowerCase();
-    visible=workspace.components.filter(a=>a.group===category && (a.name+' '+a.detail+' '+a.id).toLocaleLowerCase().includes(search))
+    visible=workspace.components.filter(a=>a.scope===scope && a.group===category && (a.name+' '+a.detail+' '+a.id).toLocaleLowerCase().includes(search))
       .sort((a,b)=>Number(Boolean(b.componentOnly))-Number(Boolean(a.componentOnly)));
     $('component-groups').replaceChildren(...Object.entries(groups).map(([id,label])=>{
       const button=document.createElement('button');button.dataset.group=id;button.textContent=label;
@@ -93,7 +100,8 @@ export async function library({run,focus,status,report,refreshScenes,openScene})
         if(player) {if(player.paused) player.play().catch(report);else player.pause();}
       };return card;
     }));
-    if(!visible.length) $('asset-grid').textContent='Tidak ada aset yang cocok.';
+    $('import-library').hidden=scope==='global';
+    if(!visible.length) $('asset-grid').textContent=search?'Tidak ada aset yang cocok.':'Belum ada '+groups[category]+' di library ini.';
     choices();update();
   }
   function references() {
@@ -119,18 +127,59 @@ export async function library({run,focus,status,report,refreshScenes,openScene})
   for(const a of crew) $('ref-agent').add(new Option(a.name+' · '+a.role,a.name));
   $('ref-agent').onchange=references;
   $('assign-ref').onclick=()=>current() && assign($('ref-agent').value,selectedId,true);
-  $('asset-search').oninput=list;list();
+  $('asset-search').oninput=list;
+  function updateScopes() {
+    $('library-scopes').hidden=autoMode;
+    for(const button of $('library-scopes').children) button.setAttribute('aria-pressed',String(scope===button.dataset.scope));
+    $('project-library').hidden=scope!=='project' && !autoMode;
+    $('create-library-project').hidden=true;
+    $('library-project').replaceChildren(new Option('Tanpa project',''),...project.libraryProjects.map(p=>new Option(p.name,p.id)));
+    $('library-project').value=projectId;
+  }
+  async function refresh(id=projectId) {
+    const ticket=++revision;
+    const fresh=await (await request(workspaceURL(id))).json();
+    if(ticket!==revision) return;
+    accept(fresh.project);workspace=fresh;projectId=id;
+    updateScopes();list();
+  }
+  for(const button of $('library-scopes').children) button.onclick=()=>{
+    scope=button.dataset.scope;$('asset-search').value='';updateScopes();list();
+  };
+  $('library-project').onchange=async()=>{
+    const next=$('library-project').value;
+    try {await refresh(next);localStorage.setItem('craft.studio.libraryProject',next);}
+    catch(error){updateScopes();report(error);}
+  };
+  $('new-library-project').onclick=()=>{$('create-library-project').hidden=false;$('library-project-name').focus();};
+  $('cancel-library-project').onclick=()=>{$('create-library-project').hidden=true;};
+  $('create-library-project').onsubmit=async event=>{
+    event.preventDefault();
+    const name=$('library-project-name').value.trim();if(!name) return;
+    try {
+      accept(await tool('create_library_project',{name}));
+      const next=project.libraryProjects.find(p=>p.name===name).id;
+      await refresh(next);localStorage.setItem('craft.studio.libraryProject',next);
+      $('library-project-name').value='';status('Project library '+name+' dibuat.');
+    } catch(error){report(error);}
+  };
+  updateScopes();list();
   $('import-library').onclick=()=>$('import-file').click();
   $('import-file').onchange=async()=>{
     const file=$('import-file').files[0];if(!file) return;
+    if(scope==='project' && !projectId) {
+      $('import-file').value='';report(new Error('Pilih atau buat project library dulu.'));return;
+    }
     $('import-library').disabled=true;
     try {
       const query=new URLSearchParams({name:file.name,group:category});
+      if(scope==='project') query.set('projectId',projectId);
       const a=await (await request('/api/import?'+query,{method:'POST',body:file})).json();
       workspace.components.push(a);category=a.group;$('asset-search').value='';selectedId=a.id;list();status(a.name+' masuk ke galeri.');
     } catch(error){report(error);} finally {$('import-library').disabled=false;$('import-file').value='';}
   };
   function tab(auto) {
+    autoMode=auto;updateScopes();
     $('browse-page').hidden=auto;$('auto-page').hidden=!auto;
     $('browse').setAttribute('aria-pressed',String(!auto));$('auto').setAttribute('aria-pressed',String(auto));
     if(auto) $('preview').querySelector('audio,video')?.pause();
@@ -142,9 +191,11 @@ export async function library({run,focus,status,report,refreshScenes,openScene})
     name.textContent=theme.name;info.textContent=descriptions[theme.id];label.append(radio,name,info);$('themes').append(label);
   }
   function plannerInfo(){
-    $('planner-info').textContent=$('planner').value==='codex'?
-      'Codex menerima metadata dan catatan referensi. Jika CLI gagal, Studio memakai pencocokan lokal.':
-      'Susun overlay VFX, VO, musik dan SFX sebagai track terpisah di draft baru. Pilihan Masuk dan referensi agen ikut dipertimbangkan.';
+    const codex=$('planner').value==='codex';
+    $('private-option').hidden=codex;
+    $('planner-info').textContent=codex?
+      'Codex memakai katalog Global. Kalau CLI gagal, pencocokan Global berjalan lokal.':
+      'Pilih aset dari Global dan Project yang dipilih. Buat draft dengan track terpisah di FilmCraft.';
   }
   $('planner').onchange=plannerInfo;plannerInfo();
   $('make-draft').onclick=async()=>{
@@ -152,7 +203,9 @@ export async function library({run,focus,status,report,refreshScenes,openScene})
     $('make-draft').disabled=true;$('draft-result').hidden=true;
     $('draft-status').textContent='Memilih aset dan menyusun timeline…';
     try {
-      const job=await finishJob(await tool('create_theme_scene',{themeId,planner}));
+      const job=await finishJob(await tool('create_theme_scene',{
+        themeId,planner,...(projectId?{projectId}:{}),includePrivate:planner==='library' && $('include-private').checked,
+      }));
       await refreshScenes();
       const heading=document.createElement('h2'),items=document.createElement('dl'),open=document.createElement('button');
       heading.textContent=job.scene.name;
@@ -224,8 +277,5 @@ export async function library({run,focus,status,report,refreshScenes,openScene})
       $('analysis').replaceChildren(canvas,summary,marks,hint,download);status('Analisis selesai.');
     } catch(error){report(error);} finally {analysisPending=false;$('analyze').disabled=current()?.type!=='audio';}
   };
-  return async()=>{
-    const fresh=await (await request('/api/workspace')).json();
-    accept(fresh.project);workspace=fresh;list();
-  };
+  return ()=>refresh();
 }

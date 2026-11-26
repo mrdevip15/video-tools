@@ -37,6 +37,19 @@
         <div class="gallery-tabs" aria-label="Mode galeri">
           <button id="browse" aria-pressed="true">Jelajahi</button><button id="auto" aria-pressed="false">Mode otomatis</button>
         </div>
+        <div id="library-scopes" aria-label="Library aset">
+          <button data-scope="global" aria-pressed="true">Global</button>
+          <button data-scope="project" aria-pressed="false">Project</button>
+          <button data-scope="private" aria-pressed="false">Private</button>
+        </div>
+        <div id="project-library" class="row" hidden>
+          <select id="library-project" aria-label="Project library"></select>
+          <button id="new-library-project" type="button">+ Project</button>
+        </div>
+        <form id="create-library-project" class="row" hidden>
+          <input id="library-project-name" maxlength="70" required placeholder="Nama seri atau proyek" aria-label="Nama project library">
+          <button type="submit">Buat</button><button id="cancel-library-project" type="button">Batal</button>
+        </form>
         <div id="browse-page" class="gallery-page">
           <div id="component-groups" aria-label="Kategori komponen"></div>
           <input type="search" id="asset-search" placeholder="Cari nama, suara atau efek…" aria-label="Cari aset">
@@ -68,6 +81,7 @@
           <fieldset id="themes"><legend>Pilih tema scene</legend></fieldset>
           <label class="planner-label" for="planner">Pemilih aset</label>
           <select id="planner"><option value="library">Pencocokan library lokal</option><option value="codex">Agen AI · Codex CLI</option></select>
+          <label id="private-option" class="check"><input type="checkbox" id="include-private"> Sertakan aset Private</label>
           <p id="planner-info" class="sub"></p>
           <button id="make-draft" class="primary">Buat draft FilmCraft</button>
           <p id="draft-status" role="status"></p><div id="draft-result" hidden></div>
@@ -75,6 +89,6 @@
       </section>
     </aside>
   </div>
-  <footer><span id="status" role="status">Membuka scene…</span><button id="transfer" hidden></button><button id="save">Simpan scene</button></footer>
+  <footer><span id="status" role="status">Membuka scene…</span><button id="recover-media" hidden>Pulihkan media</button><button id="transfer" hidden></button><button id="save">Simpan scene</button></footer>
   <script type="module" src="/suite.mjs"></script>
 </body></html>

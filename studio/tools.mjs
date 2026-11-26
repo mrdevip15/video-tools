@@ -10,9 +10,9 @@ const id=z.string().min(1).max(160);
 const craft=z.enum(['filmcraft','effectcraft','figcraft']);
 
 export const tools={
-  get_agent_references:['Read the library references explicitly assigned to this agent, including previews and notes.',{agent:z.enum(crew.map(a=>a.name))}],
+  get_agent_references:['Read the references assigned to this local agent. Supply a project ID to include its series assets.',{agent:z.enum(crew.map(a=>a.name)),projectId:id.optional()}],
   set_agent_reference:['Assign, update or remove a library reference for one agent.',{agent:z.enum(crew.map(a=>a.name)),assetId:id,assigned:z.boolean(),note:z.string().max(360).optional(),revision}],
-  create_theme_scene:['Build an editable cue from isolated VFX and audio components. Returns a job ID. Use planner agent with explicit component IDs from list_components, or use library or codex for automatic selection.',{themeId:z.enum(themes.map(t=>t.id)),planner:z.enum(['library','codex','agent']).default('library'),
+  create_theme_scene:['Build an editable cue from isolated VFX and audio. Local planners can use an optional project library and explicitly opt in to private assets. Codex uses only public Global metadata.',{themeId:z.enum(themes.map(t=>t.id)),planner:z.enum(['library','codex','agent']).default('library'),projectId:id.optional(),includePrivate:z.boolean().optional(),
     picks:z.object({vfx:id.nullable(),vo:id.nullable(),music:id.nullable(),sfx:id.nullable(),ambience:id.nullable().optional()}).strict().optional()}],
   craft_roster:['List the seven Studio agent callsigns, their editing roles, suggested workspaces, and cursor colors.',{}],
   craft_sessions:['List live combined-editor sessions. Use an id when more than one browser is open.',{}],
@@ -24,8 +24,10 @@ export const tools={
     label:z.string().trim().min(1).max(120),
     pointer:z.object({x:z.number().min(0).max(1),y:z.number().min(0).max(1)}).optional()}],
   list_assets:['List library assets, media previews, and available native Craft sources.',{group:z.enum(['edit','vo','music','sfx','vfx']).optional()}],
-  list_components:['List reusable isolated effects, voice, music and ambience with media preview URLs.',{group:z.enum(['vfx','vo','music','sfx','ambience']).optional()}],
-  import_media:['Import an audio or video file located inside the Video Tools workspace, optionally into a gallery category.',{file:z.string().min(1).max(1000),group:z.enum(['edit','vo','music','sfx','vfx','ambience']).optional()}],
+  list_library_projects:['List the local asset libraries assigned to series and projects.',{}],
+  create_library_project:['Create a local library for a project or series.',{name:z.string().trim().min(1).max(70),revision}],
+  list_components:['List reusable components, optionally by scope. Project assets require their project ID.',{group:z.enum(['vfx','vo','music','sfx','ambience']).optional(),scope:z.enum(['global','project','private']).optional(),projectId:id.optional()}],
+  import_media:['Import a file from the Video Tools workspace into Private or the specified local Project library.',{file:z.string().min(1).max(1000),group:z.enum(['edit','vo','music','sfx','vfx','ambience']).optional(),projectId:id.optional()}],
   get_project:['Read the library rough-cut timeline and clip timings (/library). For the open native editor use craft_command.',{}],
   rename_project:['Rename the current project.',{name:z.string().trim().min(1).max(90),revision}],
   set_asset_choice:['Record whether a library asset is kept, excluded, or pending. Source files stay available.',{
@@ -60,7 +62,7 @@ export function makeMcp(execute) {
   });
   for(const [name,[description,inputSchema]] of Object.entries(tools)){
     server.registerTool(name,{description,inputSchema,annotations:{
-      readOnlyHint:['get_agent_references','list_components','craft_roster','craft_sessions','list_assets','get_project','get_job','inspect_craft'].includes(name),
+      readOnlyHint:['get_agent_references','list_components','list_library_projects','craft_roster','craft_sessions','list_assets','get_project','get_job','inspect_craft'].includes(name),
       destructiveHint:name==='remove_clip',
     }},async parameters=>{
       try {

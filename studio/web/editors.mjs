@@ -19,7 +19,7 @@ export async function request(url,options) {
   if(!response.ok) {
     const error=await response.text();
     let message=error;try { message=JSON.parse(error).error || error; } catch {}
-    throw new Error(message || response.statusText);
+    throw Object.assign(new Error(message || response.statusText),{status:response.status});
   }
   return response;
 }
@@ -40,7 +40,7 @@ function references(doc,app) {
   return Object.values(items).map(it=>app==='filmcraft'?it.kind?.Media?.media?.File:it.kind)
     .filter(ref=>typeof ref?.path==='string' && ref.path);
 }
-export async function mount(parent,scene,app,onSave,signal,progress) {
+export async function mount(parent,scene,app,onSave,signal,progress,{allowOffline=false}={}) {
   const preload=new AbortController();
   signal=AbortSignal.any([signal,preload.signal]);
   const frame=document.createElement('iframe');
@@ -64,7 +64,7 @@ export async function mount(parent,scene,app,onSave,signal,progress) {
     }
     if(!api) throw new Error(names[app]+' gagal membuka canvas. Coba Chrome atau Edge dengan akselerasi grafis.');
     const active=(fn,message)=>bounded(fn,signal,25000,message);
-    const files=new Map(), paths=new Map();
+    const files=new Map(), paths=new Map(), missing=[];
     const importFile=async(file,src)=>{
       const local=new frame.contentWindow.File([file],file.name,{type:file.type});
       const imported=await adapter.importMedia(local);
@@ -73,15 +73,36 @@ export async function mount(parent,scene,app,onSave,signal,progress) {
     };
     const total=initial.files.length;
     let cursor=0,complete=0;
+    async function downloadMedia(entry,filename) {
+      const fetchFile=async()=>{
+        const response=await request(entry.url,{signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
+        return new File([await response.blob()],filename,{type:response.headers.get('Content-Type') || ''});
+      };
+      try {return await fetchFile();}
+      catch(error) {
+        signal.throwIfAborted();
+        if(error.status && error.status<500) throw error;
+        return fetchFile();
+      }
+    }
     async function prepareMedia() {
       while(cursor<total) {
         const entry=initial.files[cursor++];
         const filename=entry.path.split('/').pop();
-        const response=await request(entry.url,{signal:AbortSignal.any([signal,AbortSignal.timeout(25000)])});
-        const file=new File([await response.blob()],filename,{type:response.headers.get('Content-Type') || ''});
-        const imported=await active(()=>importFile(file,entry.url),'Media macet saat dibuka · '+filename);
-        paths.set(entry.path,imported.path);
-        progress('Media siap '+(++complete)+'/'+total);
+        try {
+          const file=await downloadMedia(entry,filename);
+          const imported=await active(()=>importFile(file,entry.url),'Import media habis waktu.');
+          paths.set(entry.path,imported.path);
+          complete++;
+        } catch(error) {
+          signal.throwIfAborted();
+          const reason=error.name==='TimeoutError'?'habis waktu setelah dicoba dua kali':error.message;
+          if(!allowOffline) throw Object.assign(new Error(filename+' · '+reason,{cause:error}),{mediaFailure:true});
+          missing.push(filename);
+          // Keep the source mapping so saving the offline project never drops its original URL.
+          files.set(entry.path,entry.url);
+        }
+        progress('Media siap '+complete+'/'+total+(missing.length?' · '+missing.length+' offline':''));
       }
     }
     if(total) {
@@ -132,6 +153,6 @@ export async function mount(parent,scene,app,onSave,signal,progress) {
       const response=await request(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version,doc,files:deps})});
       version=(await response.json()).version;previous=doc;return version;
     }
-    return {frame,api,adapter,importFile,checkpoint,get version(){return version;}};
+    return {frame,api,adapter,importFile,checkpoint,missing,get version(){return version;}};
   } catch(error) {preload.abort();frame.remove();throw error;}
 }
