@@ -2,7 +2,9 @@
 
 For a request to make a video with `video-tools`, use the Phase 1 workflow in [ROADMAP.md](ROADMAP.md) and the references in [video-style.md](video-style.md).
 
-When the user provides a YouTube link for download, prefer `yt-dlp` (`py -3.11 -m yt_dlp` on this Windows setup). Download the single linked video with `--no-playlist` unless the user requests the playlist.
+Before opening the format menu for a new video project, run `& ./scripts/onboard.ps1` from this repo in PowerShell. It verifies the Windows toolchain and installs missing tools. Use `-CheckOnly` for availability checks without installation. If setup reports a failure, continue briefing and identify any tool that blocks the chosen workflow before editing.
+
+When the user provides a YouTube link for download, prefer `yt-dlp` (`py -3.11 -m yt_dlp` on this Windows setup). Pass `--js-runtimes node` to use the provisioned JavaScript runtime. Download the single linked video with `--no-playlist` unless the user requests the playlist.
 
 1. **Show what we can make.** Run `video-tools formats` or `node bin/video-tools.js formats` and present the formats relevant to the request. If the request is broad, show the full menu. If the user already picked a style, confirm how it applies to this project and mention nearby options briefly.
 2. **Develop a shared brief.** Inspect available footage and references as needed. Discuss unresolved creative decisions one at a time, with a recommendation where useful. Agree on the audience, intended effect, platform, duration, tone, source footage, and deliverable where relevant. Use information the user already provided and keep the discussion proportional to the project.

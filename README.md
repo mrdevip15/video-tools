@@ -6,6 +6,18 @@ See the [video style guide](video-style.md) for short-form editing references an
 
 Run `video-tools formats` to see what we can make. In Codex chat, use `$video-tools` with your video idea or footage. The agent develops the brief with you and presents a storyboard and draft dialogue or copy for approval before editing.
 
+## Windows onboarding
+
+Run this from the repo in PowerShell to check the toolchain, install missing tools, and verify them again.
+
+```powershell
+& ./scripts/onboard.ps1
+```
+
+Use `& ./scripts/onboard.ps1 -CheckOnly` for a report without installs. A nonzero exit code means the report lists tools that still need attention.
+
+Onboarding uses WinGet for Node.js, Python 3.11, FFmpeg and FFprobe, and Blender. It sets up the project's npm dependencies, Python audio environment, media packages such as `yt-dlp`, and the browsers used by Playwright, Remotion, HyperFrames, and the poster renderer. It installs FigCraft, EffectCraft, and FilmCraft from the publisher's Windows releases after verifying the published SHA-256 checksum. Windows may require administrator approval for system installers. Transcription and background-removal models download on first use.
+
 For a narrated 2D educational Short that combines photographs, hand-drawn figures, and animated annotations, ask for the [`2d-motion-doodle` style](video-style.md#2d-motion-doodle).
 
 For a travel vlog with handwritten doodles, live dialogue, and timed comedy sounds, ask for the [Vlog Coret-Coret style](video-style.md#vlog-coret-coret). Use the [Remotion template](templates/vlog-coret-coret/README.md) and watch the [compressed Day 2 Japan sample](samples/vlog-coret-coret/day-2-jepang-vlog-coret-coret-compressed.mp4).
@@ -63,7 +75,7 @@ The skill includes a layout lint for exported layer trees. The lint runs with Py
 Run from any directory or terminal:
 
 ```bash
-# Check status of all tools and engines
+# Check status of graphics engines
 video-tools info
 
 # Render the BRITS Indonesia UTBK 2D Story Animation (with ElevenLabs narration)
@@ -83,7 +95,7 @@ video-tools run-example anime    # Renders Anime.js timeline motion to out/anime
 
 ## Audio analysis for music videos
 
-From `D:\WORK\video-tools`, install the Node dependencies and set up the Python environment once:
+The [onboarding script](#windows-onboarding) prepares the audio environment. To set it up manually from `D:\WORK\video-tools`, run:
 
 ```powershell
 npm install
