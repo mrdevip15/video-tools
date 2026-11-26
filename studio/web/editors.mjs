@@ -1,5 +1,19 @@
 export const names = {filmcraft:'FilmCraft',effectcraft:'EffectCraft',figcraft:'FigCraft'};
 const sleep = ms => new Promise(resolve=>setTimeout(resolve,ms));
+async function bounded(task,signal,timeout,message) {
+  signal.throwIfAborted();
+  const deadline=AbortSignal.any([signal,AbortSignal.timeout(timeout)]);
+  let abort;
+  const stopped=new Promise((_,reject)=>{
+    abort=()=>reject(signal.aborted?signal.reason:new Error(message));
+    deadline.addEventListener('abort',abort,{once:true});
+  });
+  try {
+    return await Promise.race([Promise.resolve().then(task),stopped]);
+  } finally {
+    deadline.removeEventListener('abort',abort);
+  }
+}
 export async function request(url,options) {
   const response=await fetch(url,options);
   if(!response.ok) {
@@ -26,7 +40,9 @@ function references(doc,app) {
   return Object.values(items).map(it=>app==='filmcraft'?it.kind?.Media?.media?.File:it.kind)
     .filter(ref=>typeof ref?.path==='string' && ref.path);
 }
-export async function mount(parent,scene,app,onSave) {
+export async function mount(parent,scene,app,onSave,signal,progress) {
+  const preload=new AbortController();
+  signal=AbortSignal.any([signal,preload.signal]);
   const frame=document.createElement('iframe');
   frame.title=names[app];frame.dataset.app=app;
   frame.allow='autoplay; clipboard-read; clipboard-write; fullscreen; local-fonts';
@@ -34,10 +50,11 @@ export async function mount(parent,scene,app,onSave) {
   frame.src='/editors/'+app+'/?control&empty&nosw'+(app==='filmcraft'?'&host=parent':'');
   parent.prepend(frame);
   try {
-    const initial=await (await request(url)).json();
+    const initial=await (await request(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(25000)])})).json();
     let api,adapter;
     const deadline=performance.now()+90000;
     while(performance.now()<deadline) {
+      signal.throwIfAborted();
       const win=frame.contentWindow;
       const error=win[app+'Load']?.error || win.document.querySelector('#figcraft_stopped')?.textContent;
       if(error) throw new Error(String(error));
@@ -46,6 +63,7 @@ export async function mount(parent,scene,app,onSave) {
       await sleep(80);
     }
     if(!api) throw new Error(names[app]+' gagal membuka canvas. Coba Chrome atau Edge dengan akselerasi grafis.');
+    const active=(fn,message)=>bounded(fn,signal,25000,message);
     const files=new Map(), paths=new Map();
     const importFile=async(file,src)=>{
       const local=new frame.contentWindow.File([file],file.name,{type:file.type});
@@ -53,11 +71,26 @@ export async function mount(parent,scene,app,onSave) {
       if(src) files.set(imported.path,src);
       return imported;
     };
-    for(const entry of initial.files) {
-      const response=await request(entry.url);
-      const imported=await importFile(new File([await response.blob()],entry.path.split('/').pop()),entry.url);
-      paths.set(entry.path,imported.path);
+    const total=initial.files.length;
+    let cursor=0,complete=0;
+    async function prepareMedia() {
+      while(cursor<total) {
+        const entry=initial.files[cursor++];
+        const filename=entry.path.split('/').pop();
+        const response=await request(entry.url,{signal:AbortSignal.any([signal,AbortSignal.timeout(25000)])});
+        const file=new File([await response.blob()],filename,{type:response.headers.get('Content-Type') || ''});
+        const imported=await active(()=>importFile(file,entry.url),'Media macet saat dibuka · '+filename);
+        paths.set(entry.path,imported.path);
+        progress('Media siap '+(++complete)+'/'+total);
+      }
     }
+    if(total) {
+      progress('Media siap 0/'+total);
+      // Native import yields between clips. Limit parallel preloads to bound decoder and network work.
+      const workers=app==='filmcraft'?Math.min(3,total):1;
+      await Promise.all(Array.from({length:workers},prepareMedia));
+    }
+    progress('Membuka timeline');
     if(initial.doc) {
       let bytes=Uint8Array.from(atob(initial.doc),ch=>ch.charCodeAt(0));
       if(app!=='figcraft') {
@@ -65,12 +98,14 @@ export async function mount(parent,scene,app,onSave) {
         for(const ref of references(doc,app)) ref.path=paths.get(ref.path) || ref.path;
         bytes=new TextEncoder().encode(JSON.stringify(doc));
       }
-      await adapter.restore(bytes,scene.name);
+      await active(()=>adapter.restore(bytes,scene.name),'Editor terlalu lama membuka '+scene.name+'.');
     } else if(app==='figcraft') {
-      await api.execute('file.new',{name:scene.name});
+      await active(()=>api.execute('file.new',{name:scene.name}),'FigCraft terlalu lama menyiapkan dokumen.');
     } else if(app==='effectcraft') {
-      await api.execute('comp.new',{name:scene.name,width:1920,height:1080,duration:6.6,frameRate:30});
+      await active(()=>api.execute('comp.new',{name:scene.name,width:1920,height:1080,duration:6.6,frameRate:30}),
+        'EffectCraft terlalu lama menyiapkan komposisi.');
     }
+    signal.throwIfAborted();
     frame.contentWindow.addEventListener('keydown',event=>{
       if((event.ctrlKey||event.metaKey) && event.key.toLowerCase()==='s' && !event.shiftKey) {
         event.preventDefault();event.stopImmediatePropagation();onSave(app);
@@ -98,5 +133,5 @@ export async function mount(parent,scene,app,onSave) {
       version=(await response.json()).version;previous=doc;return version;
     }
     return {frame,api,adapter,importFile,checkpoint,get version(){return version;}};
-  } catch(error) {frame.remove();throw error;}
+  } catch(error) {preload.abort();frame.remove();throw error;}
 }

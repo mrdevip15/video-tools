@@ -4,31 +4,44 @@ import {library} from './library.mjs';
 import {filmMenu} from './film-menu.mjs';
 
 const $=id=>document.getElementById(id);
-const panes=new Map(), runtimes=new Map(), queues=new Map();
+const panes=new Map(), runtimes=new Map(), mounting=new Map(), queues=new Map();
 let scene,scenes,editor='filmcraft',multi=false,switching=false,announce=()=>{};
 let refreshGallery,filmTitle;
 function status(message,error=false){$('status').textContent=message;$('status').title=message;$('status').classList.toggle('error',error);}
 function report(err){status(err.message || String(err),true);}
 async function load(app) {
   if(runtimes.has(app)) return runtimes.get(app);
+  if(switching) throw new DOMException('Scene sedang berganti.','AbortError');
   const pane=panes.get(app), mask=pane.querySelector('.loading');
-  mask.hidden=false;mask.textContent='Membuka '+names[app]+' · '+scene.name+'…';
-  const promise=mount(pane.querySelector('.surface'),scene,app,saveOne).then(r=>{
-    mask.hidden=true;return r;
+  const target=scene,controller=new AbortController();
+  const progress=label=>{mask.textContent=names[app]+' · '+target.name+' · '+label+'…';};
+  mounting.set(app,controller);
+  mask.hidden=false;progress('Memulai editor');
+  const promise=mount(pane.querySelector('.surface'),target,app,saveOne,controller.signal,progress).then(r=>{
+    mask.hidden=true;
+    if(editor===app) status(target.name);
+    return r;
   }).catch(error=>{
     runtimes.delete(app);
-    mask.replaceChildren(document.createTextNode(error.message));
+    if(controller.signal.aborted) {mask.hidden=true;throw error;}
+    const message=error.name==='TimeoutError'?'Pemuatan media habis waktu.':'';
+    mask.replaceChildren(document.createTextNode(message || error.message));
     const retry=document.createElement('button');retry.textContent='Coba lagi';
-    retry.onclick=()=>load(app).catch(report);mask.append(retry);throw error;
-  });
+    retry.onclick=()=>focus(app);mask.append(retry);throw error;
+  }).finally(()=>mounting.delete(app));
   runtimes.set(app,promise);return promise;
 }
 function run(app,fn) {
   if(switching) return Promise.reject(new Error('Scene sedang berganti.'));
-  const task=(queues.get(app)||Promise.resolve()).then(async()=>fn(await load(app)));
+  const task=(queues.get(app)||Promise.resolve()).then(async()=>{
+    const runtime=await load(app);
+    if(switching) throw new DOMException('Scene sedang berganti.','AbortError');
+    return fn(runtime);
+  });
   queues.set(app,task.catch(()=>{}));return task;
 }
 function focus(app) {
+  if(switching || !scene) return;
   editor=app;
   for(const [id,pane] of panes) {
     pane.classList.toggle('current',id===app);
@@ -38,27 +51,34 @@ function focus(app) {
   $('transfer').hidden=app==='filmcraft';
   $('compact-film').hidden=app!=='filmcraft' && !multi;
   $('transfer').textContent=app==='figcraft'?'Kirim artwork ke EffectCraft':'Kirim komposisi ke FilmCraft';
-  announce();return load(app).catch(report);
+  announce();return load(app).catch(error=>{if(error.name!=='AbortError') report(error);});
 }
 function saveOne(app) {return run(app,r=>r.checkpoint()).then(()=>status(scene.name+' · Tersimpan')).catch(report);}
 async function saveAll() {
-  await Promise.all([...runtimes].map(([app])=>run(app,r=>r.checkpoint())));
+  const ready=[...runtimes.keys()].filter(app=>!mounting.has(app));
+  if(!ready.length) throw new Error('Belum ada editor yang siap disimpan.');
+  await Promise.all(ready.map(app=>run(app,r=>r.checkpoint())));
   status(scene.name+' · Tersimpan');
 }
 async function setScene(next,nextEditor=editor) {
-  if(switching) return;
+  if(switching || !next) return;
   if(scene?.id===next.id) {if(nextEditor!==editor) await focus(nextEditor);return;}
   $('scene').disabled=true;switching=true;
   try {
+    const ready=[...runtimes].filter(([app])=>!mounting.has(app));
+    const pending=[...mounting].map(([app,controller])=>{
+      controller.abort();return runtimes.get(app);
+    });
+    await Promise.allSettled(pending);
     await Promise.all(queues.values());
-    for(const promise of runtimes.values()) await (await promise).checkpoint();
+    for(const [,promise] of ready) await (await promise).checkpoint();
     for(const pane of panes.values()) pane.querySelector('iframe')?.remove();
     runtimes.clear();queues.clear();scene=next;
     localStorage.setItem('craft.studio.scene',scene.id);filmTitle(scene);
-    await focus(nextEditor);
-    if(multi) await Promise.all(Object.keys(names).map(load));
-    if(runtimes.has(editor)) status(scene.name);
+    status('Membuka '+scene.name+'…');
   } finally {switching=false;$('scene').value=scene?.id || '';$('scene').disabled=false;announce();}
+  void focus(nextEditor);
+  if(multi) Promise.all(Object.keys(names).map(load)).catch(error=>{if(error.name!=='AbortError') report(error);});
 }
 async function transfer() {
   const source=editor;
@@ -114,9 +134,10 @@ function drawer(which) {
 }
 document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>focus(btn.dataset.tab));
 $('multi').onclick=()=>{
+  if(switching || !scene) return;
   multi=!multi;$('multi').setAttribute('aria-pressed',String(multi));$('canvases').classList.toggle('mosaic',multi);
   $('compact-film').hidden=editor!=='filmcraft' && !multi;
-  if(multi) Promise.all(Object.keys(names).map(load)).catch(report);
+  if(multi) Promise.all(Object.keys(names).map(load)).catch(error=>{if(error.name!=='AbortError') report(error);});
   for(const [id,pane] of panes) pane.inert=!multi && id!==editor;
 };
 $('library').onclick=()=>drawer('assets');$('agents').onclick=()=>drawer('crew');$('close').onclick=()=>drawer(null);
@@ -142,12 +163,11 @@ try {
   await refreshScenes();
   const wanted=new URLSearchParams(location.search).get('scene')||localStorage.getItem('craft.studio.scene')||'C';
   const initial=scenes.find(s=>s.id===wanted)||scenes[0];
-  const ready=setScene(initial);
-  refreshGallery=await library({run,focus,status,report,refreshScenes,
-    openScene:async next=>{await setScene(next,'filmcraft');drawer(null);}});
-  if(new URLSearchParams(location.search).get('panel')==='assets' && $('drawer').hidden) drawer('assets');
-  await ready;
   $('scene').onchange=()=>setScene(scenes.find(s=>s.id===$('scene').value)).catch(report);
   $('scene').onfocus=()=>refreshScenes().catch(report);
   announce=presence({scene:()=>scene,active:()=>editor,pane:id=>panes.get(id),focus,run});
+  await setScene(initial);
+  refreshGallery=await library({run,focus,status,report,refreshScenes,
+    openScene:async next=>{await setScene(next,'filmcraft');drawer(null);}});
+  if(new URLSearchParams(location.search).get('panel')==='assets' && $('drawer').hidden) drawer('assets');
 } catch(error) {report(error);}

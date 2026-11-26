@@ -97,12 +97,12 @@
       window.filmcraftLoad.readyMs = performance.now() - t0;
     } catch (e) {
       const text = String(e && e.stack || e);
-      window.filmcraftLoad.error = String(e);
       // WebGPU was found but could not be started: try again on WebGL2 (once)
       if (!params.has("webgl") && !params.has("cpu") && /wgpu|webgpu|requestDevice|requestAdapter|GPUDevice|surface/i.test(text)) {
         params.set("webgl", "");
         location.replace(location.pathname + "?" + params.toString().replace(/=(&|$)/g, "$1") + location.hash);
       } else {
+        window.filmcraftLoad.error = String(e);
         const s = document.getElementById("status");
         if (s) { s.className = "err"; s.textContent = "FilmCraft failed to start:\n" + text; }
       }
