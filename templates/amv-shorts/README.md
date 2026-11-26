@@ -16,6 +16,8 @@ Two 1080 × 1920 compositions at 30 fps. Each uses a different section of sua’
 | *Pump It*, Babyartmusicpickle | Around 0:45 the edit isolates a hand and its prop. Around 1:35 an object close-up briefly takes over. | Cut the Signal punches into the microphone, hand and face instead of holding one portrait framing. |
 | *かくれんぼ*, performed by 白玖ウタノ | Around 1:31 and 1:57 the framing pulls between microphone detail and a centered performance view. | Unsent Letter alternates close and wide moving photographs. |
 
+For the next performance edit, see the [beat-by-beat reference study](reference-motion.md) for timestamped examples of typography, graphic transitions and match cuts from the six supplied files.
+
 ## Prepare and render
 
 Run from the repository root. Pass a 16:9 performance with an audio track, or pass a second path containing synchronized audio. The prep script crops the bottom of the To. X source to remove burned-in captions and keeps the full source width for reframing.
