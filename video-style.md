@@ -41,6 +41,18 @@ A narrated educational Short made from real photographs, hand-drawn 2D character
 
 Reference implementation: Navins Case Highlight, `Sengketa Tanah Warisan`. The Remotion project is in `sengketa-tanah-v2/video/case-highlight/reels-kolase/remotion` (commit `e8b1221`).
 
+### Vlog Coret-Coret
+
+A widescreen travel vlog built from the group's own dialogue and an incident that can carry a running joke. Let the destination and the people establish the day. Preview the funniest physical moment early, return to it with enough context to understand the stakes, then let the reaction land.
+
+- Use hand-drawn marks to point out one detail at a time. Pair the marks with a short written aside when it adds a joke. Pick accent colors from the footage and keep labels away from faces.
+- Give each effect a cue in the footage. Start with the original reaction, then use a small squeak, pop, or impact to accent a movement or a pause. Pull the music down under speech and leave the strongest exchange dry.
+- Keep place names and subtitles visually distinct. Use the actual moment as the thumbnail's main image, and confirm the joke reads with the opening muted.
+
+The [Day 2 Japan project](templates/vlog-coret-coret/README.md) uses paper labels, illustrated stickers, original music and sound effects, and an arcade claw machine as the running joke.
+
+[Compressed Day 2 Japan sample](samples/vlog-coret-coret/day-2-jepang-vlog-coret-coret-compressed.mp4) in 720p (4:24, 88 MB).
+
 ### kinetic-lyric-mv
 
 An After Effects / viral MV-grade **9:16** (`1080 × 1920`, `30 fps`) kinetic typography music video built from live vocal or performance footage, depth-layered behind-subject display type, a unified beat-reactive virtual camera rig, and hard full-screen typographic cutaways.

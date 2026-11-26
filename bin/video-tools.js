@@ -10,6 +10,7 @@ function printFormats() {
   Talking-head Short       Hooks, word captions, punch-ins and layered graphics
   Comment-reply Short      Comment card, facial reactions and supporting cutaways
   Comedy Short             Setup, pause, payoff, reaction clips and timed SFX
+  vlog-coret-coret         Travel vlog with handwritten doodles, live dialogue and timed comedy sounds
   Before/after edit        Side-by-side comparison, reveals and screen inserts
   Science Short            Presenter, illustrative B-roll and key-word captions
   2d-motion-doodle         Photo collage, ink characters, animated annotations and synced sound

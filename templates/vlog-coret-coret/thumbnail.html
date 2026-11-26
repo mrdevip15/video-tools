@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Thumbnail Day 2</title>
+  <style>
+    @font-face { font-family: Alegreya; src: url("public/AlegreyaSans-Black.ttf"); font-weight: 900; }
+    html, body { margin: 0; background: #272138; }
+    [data-poster] { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #272138; }
+    [data-poster] > * { position: absolute; margin: 0; }
+    .footage { left: 67px; top: -63px; width: 1428px; height: 804px; object-fit: cover;
+      filter: brightness(1.04) saturate(1.14) contrast(1.07); }
+    .scrim { inset: 0; background:
+      linear-gradient(90deg, #21182c 0%, #21182cfa 21%, #21182ce8 31%, #21182caf 41%, #21182c13 64%, #21182c00 73%); }
+    .episode { left: 82px; top: 104px; padding: 9px 17px 10px;
+      background: #e4d3ff; color: #272138; border: 2px solid #272138; border-radius: 6px;
+      font: 700 34px/1.02 "Segoe Print", "Segoe UI", sans-serif; transform: rotate(-4deg); }
+    h1 { left: 78px; top: 201px; color: #ffe388; font: 900 142px/.8 Alegreya, "Arial Black", sans-serif;
+      letter-spacing: -4px; }
+    .arrow { left: 615px; top: 563px; width: 337px; height: 112px; }
+  </style>
+</head>
+<body>
+  <main data-poster data-name="Thumbnail Day 2">
+    <img class="footage" data-name="Foto hadiah di mesin capit" src="public/thumbnail-source.jpg"
+      alt="Kotak hadiah miring dan tersangkut di antara dua batang mesin capit">
+    <div class="scrim" data-name="Bayangan di belakang judul"></div>
+    <div class="episode" data-name="Episode">Day 2 · Jepang</div>
+    <h1 data-name="Judul">TINGGAL<br>JATUH!</h1>
+    <svg class="arrow" data-name="Ilustrasi Panah ke celah mesin capit" viewBox="0 0 337 112">
+      <path data-name="Garis tepi panah" d="M17 81 C98 105 218 88 305 47 M257 42 Q286 40 310 44 Q303 67 284 80"
+        fill="none" stroke="#272138" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+      <path data-name="Garis panah kuning" d="M17 81 C98 105 218 88 305 47 M257 42 Q286 40 310 44 Q303 67 284 80"
+        fill="none" stroke="#ffe388" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </main>
+</body>
+</html>
