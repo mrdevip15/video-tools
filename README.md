@@ -12,7 +12,7 @@ For a beat-synced kinetic lyric MV with behind-subject roto-depth typography, a 
 
 For a song-cover teaser where the ex's chat bubbles and a glass phone float around the singer's head, ask for the [`floating-chat-mv` style](video-style.md#floating-chat-mv). A reusable Remotion template is in [`templates/floating-chat-mv`](templates/floating-chat-mv/README.md).
 
-Three AMV-inspired Short styles turn one performance take into different edits. [Last Light](video-style.md#last-light) uses cinematic light and original illustrated cutaways. [Cut the Signal](video-style.md#cut-the-signal) cuts on percussion with graphic split frames. [Unsent Letter](video-style.md#unsent-letter) uses a moving paper collage. The [Remotion template](templates/amv-shorts/README.md) includes the cut list and local render commands.
+[Cut the Signal](video-style.md#cut-the-signal) cuts on percussion with graphic split frames. [Unsent Letter](video-style.md#unsent-letter) uses a moving paper collage. The two AMV-inspired Shorts share a [Remotion template](templates/amv-shorts/README.md) with the cut list and local render commands.
 
 ## FigCraft scene assets
 

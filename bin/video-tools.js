@@ -17,7 +17,6 @@ function printFormats() {
   Music video              Beat-synced montage, motion and visual accents
   kinetic-lyric-mv         Roto-depth behind-subject type, beat camera rig, deep glow and hard cutaways
   floating-chat-mv         Cover teaser: relatable hook, floating phone chat around the singer, glow type
-  last-light               Performance and illustrated cutaways connected by a light motif
   cut-the-signal           Percussive match cuts, diagonal split frames and color accents
   unsent-letter            Paper collage, handwritten title and an animated envelope
   Tutorial or explainer    Screen recordings, labels, diagrams and voice-over

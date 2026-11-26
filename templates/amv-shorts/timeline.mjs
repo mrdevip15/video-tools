@@ -4,12 +4,6 @@ export const height = 1920;
 
 // Positions are frames in the original To. X performance, at 30 fps.
 export const edits = {
-  LastLight: {
-    name: 'last-light',
-    start: 3605,
-    end: 4254,
-    cuts: [3605, 3679, 3716, 3827, 3901, 4013, 4087, 4161, 4198],
-  },
   CutTheSignal: {
     name: 'cut-the-signal',
     start: 3066,
