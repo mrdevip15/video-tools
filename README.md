@@ -10,6 +10,8 @@ For a narrated 2D educational Short that combines photographs, hand-drawn figure
 
 For a travel vlog with handwritten doodles, live dialogue, and timed comedy sounds, ask for the [Vlog Coret-Coret style](video-style.md#vlog-coret-coret). Use the [Remotion template](templates/vlog-coret-coret/README.md) and watch the [compressed Day 2 Japan sample](samples/vlog-coret-coret/day-2-jepang-vlog-coret-coret-compressed.mp4).
 
+For a travel vlog cut like an anime episode, with power-ups, energy blasts, a time-stop barrier, manga impact frames and lettering, a boss fight and an original score, ask for the [`anime-vfx-vlog` style](video-style.md#anime-vfx-vlog). The [project](templates/anime-vfx-vlog/README.md) builds each effect in EffectCraft and assembles the edit in FilmCraft. Watch the [compressed Day 2 Japan sample](samples/anime-vfx-vlog/day-2-anime-vfx-vlog-compressed.mp4).
+
 For a beat-synced kinetic lyric MV with behind-subject roto-depth typography, a unified camera rig, deep glow, and hard typographic cutaways, ask for the [`kinetic-lyric-mv` style](video-style.md#kinetic-lyric-mv). A reusable Remotion template is in [`templates/kinetic-lyric-mv`](templates/kinetic-lyric-mv/README.md) with a sample export at [`samples/kinetic-lyric-mv/to-x-mv-short.mp4`](samples/kinetic-lyric-mv/to-x-mv-short.mp4).
 
 For a song-cover teaser where the ex's chat bubbles and a glass phone float around the singer's head, ask for the [`floating-chat-mv` style](video-style.md#floating-chat-mv). A reusable Remotion template is in [`templates/floating-chat-mv`](templates/floating-chat-mv/README.md).

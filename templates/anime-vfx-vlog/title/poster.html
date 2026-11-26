@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Alegreya Sans Black"; src: url("assets/AlegreyaSans-Black.ttf"); font-display: block; }
+  html, body { margin: 0; background: #777; }
+  [data-poster] { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #142049; }
+  [data-poster] > * { position: absolute; margin: 0; }
+  .kanji { font: 700 200px/1 "Yu Gothic", "YuGothic", sans-serif; color: #FFFFFF; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="duotone" color-interpolation-filters="sRGB">
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues="0.078 0.81"/>
+      <feFuncG type="table" tableValues="0.125 0.878"/>
+      <feFuncB type="table" tableValues="0.286 0.96"/>
+    </feComponentTransfer>
+  </filter>
+</svg>
+<div data-poster data-name="Kartu judul · Hari 2 · 1920×1080">
+  <img data-layer="photo" data-name="Foto penyeberangan Shibuya" src="assets/crossing_182.3.jpg"
+       style="left:-470px; top:-40px; width:2400px; height:1350px; object-fit:cover; object-position:0 0; filter:url(#duotone)">
+  <div data-layer="photo" data-name="Scrim bawah kiri"
+       style="left:0; top:520px; width:1300px; height:560px; background:linear-gradient(20deg, #142049F2 0%, #142049C0 38%, #14204900 72%)"></div>
+  <p data-layer="hero" data-name="Angka episode" style="left:1040px; top:96px; font:880px/0.8 'Alegreya Sans Black'; color:#E23B2E; letter-spacing:-0.02em">2</p>
+  <p data-layer="kanji1" data-name="Kanji dai" class="kanji" style="left:820px; top:170px">第</p>
+  <p data-layer="kanji2" data-name="Kanji wa" class="kanji" style="left:1560px; top:420px">話</p>
+  <p data-layer="place" data-name="Tempat" style="left:96px; top:672px; font:40px/1 'Alegreya Sans Black'; color:#CFE0F5; letter-spacing:0.32em">SHIBUYA · TOKYO</p>
+  <h1 data-layer="title" data-name="Judul episode" style="left:92px; top:732px; font:136px/0.92 'Alegreya Sans Black'; color:#FFFFFF; font-weight:400">Musim Dingin<br>di Jepang</h1>
+</div>
+</body>
+</html>

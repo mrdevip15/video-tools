@@ -53,6 +53,22 @@ The [Day 2 Japan project](templates/vlog-coret-coret/README.md) uses paper label
 
 [Compressed Day 2 Japan sample](samples/vlog-coret-coret/day-2-jepang-vlog-coret-coret-compressed.mp4) in 720p (4:24, 88 MB).
 
+### anime-vfx-vlog
+
+A widescreen travel vlog cut like an anime episode, with 2D anime effects composited onto the footage. Open on the day's biggest moment frozen into a manga panel, then a power-up, an episode title card and location cards. Turn the running joke into a boss fight, give the low point a comic gloom beat, and close on a recap manga page and a "to be continued" card.
+
+- **Hang every effect on a real cue in the footage.** Look for a gesture or a line that already has the shape of a move: arms flung wide become a power-up, a finger gun becomes an energy blast, pushing up glasses becomes a lens glint, "Shibuya" at the crossing stops time. Time the hit to the frame the motion starts. When the speaker says the line a beat late (a "Bang!" after the thrust), move the audio onto the hit.
+- **Build hits the anime way.** Charge with a cold rim light, a dimming room and gathering lines. Hit with one white frame, then two to four alternating ink and inverted-ink impact frames, then colour returns with a shockwave, sparks and a decaying camera shake. Shade auras and flames in hard colour bands and animate them on twos (12 fps). Freeze important moments into posterised screentone panels.
+- **Letter it like manga.** Use katakana or kanji sound effects (ドンッ!!, ガーン!!, キラッ) with a thick outline, a slam-in and jitter, and an Indonesian aside where a joke needs it. Name each move with a technique banner (必殺・指鉄砲!! / JURUS PISTOL JARI). Keep banners and lettering out of the bottom subtitle zone.
+- **Keep it original.** Write new technique names and draw new sigils, auras and props. Do not use logos, characters, voices or music from existing anime.
+- **Subtitle like a fansub.** Use white Segoe UI Bold with a dark outline, centred at the bottom at about 52 px on a 1080p frame. Use hand-checked lines; check machine transcripts against the audio.
+- **Score to the cut.** Let the cold open play on sound design alone and bring the music in on the power-up. Give each act its own cue (opening drive, travel groove, battle, comic deflation, sad piano, night lo-fi, ending callback). Cut the music dead when time stops or the attempt fails, and duck it under every subtitle.
+- **Make the thumbnail a face-off.** Put the subject's best effect frame against the running joke across a diagonal VS slash, with a short question as the copy. Render the frames clean, with no baked lettering.
+
+The [Day 2 Japan project](templates/anime-vfx-vlog/README.md) builds each effect as an EffectCraft composition from a JSX script and assembles, subtitles, grades and mixes the edit in FilmCraft. The score and sound effects are synthesised locally, and one command rebuilds the whole video.
+
+[Compressed Day 2 Japan sample](samples/anime-vfx-vlog/day-2-anime-vfx-vlog-compressed.mp4) in 1080p (3:06) · [thumbnail](samples/anime-vfx-vlog/day-2-anime-vfx-vlog-thumbnail.png).
+
 ### kinetic-lyric-mv
 
 An After Effects / viral MV-grade **9:16** (`1080 × 1920`, `30 fps`) kinetic typography music video built from live vocal or performance footage, depth-layered behind-subject display type, a unified beat-reactive virtual camera rig, and hard full-screen typographic cutaways.

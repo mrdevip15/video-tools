@@ -1,0 +1,28 @@
+{
+  "source": "C:/Users/astrea/Downloads/Day 2 Liburan musim dingin di jepang no Cut.mp4",
+  "note": "Source ranges (seconds) cut to 1920x1080 all-intra plates for the EffectCraft shots. matte: also write a 720p copy for matte.py.",
+  "plates": [
+    { "id": "coldopen", "in": 884.6, "dur": 5.4 },
+    { "id": "s01_powerup", "in": 18.6, "dur": 6.4, "matte": true },
+    { "id": "glasses", "in": 41.0, "dur": 3.2, "matte": true },
+    { "id": "finger", "in": 108.2, "dur": 3.0 },
+    { "id": "friend", "in": 120.8, "dur": 2.6 },
+    { "id": "train", "in": 129.0, "dur": 2.2 },
+    { "id": "crosswide", "in": 178.8, "dur": 4.6 },
+    { "id": "pose", "in": 196.8, "dur": 4.4 },
+    { "id": "snack", "in": 293.8, "dur": 3.4 },
+    { "id": "coins", "in": 318.6, "dur": 3.0 },
+    { "id": "konbini", "in": 387.5, "dur": 2.7 },
+    { "id": "headphones", "in": 476.5, "dur": 4.6 },
+    { "id": "food", "in": 827.7, "dur": 4.4 },
+    { "id": "arcade_entry", "in": 836.2, "dur": 4.9 },
+    { "id": "arcade_target", "in": 849.2, "dur": 3.8 },
+    { "id": "arcade_try", "in": 858.5, "dur": 5.0 },
+    { "id": "arcade_plan", "in": 868.6, "dur": 4.2 },
+    { "id": "arcade_pin", "in": 883.0, "dur": 7.6 },
+    { "id": "arcade_final", "in": 945.0, "dur": 8.6 },
+    { "id": "sad", "in": 969.9, "dur": 4.6, "matte": true },
+    { "id": "tired", "in": 1034.8, "dur": 7.4 },
+    { "id": "onepiece", "in": 1203.1, "dur": 5.3 }
+  ]
+}
