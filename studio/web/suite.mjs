@@ -1,4 +1,4 @@
-import {mount,names,request} from './editors.mjs';
+import {editorTheme,mount,names,request} from './editors.mjs';
 import {presence} from './presence.mjs';
 import {library} from './library.mjs';
 import {filmMenu} from './film-menu.mjs';
@@ -9,6 +9,12 @@ let scene,scenes,editor='filmcraft',multi=false,switching=false,announce=()=>{};
 let refreshGallery,filmTitle;
 function status(message,error=false){$('status').textContent=message;$('status').title=message;$('status').classList.toggle('error',error);}
 function report(err){status(err.message || String(err),true);}
+function applyShellTheme() {
+  document.body.dataset.craft=editor;
+  document.body.dataset.theme=panes.get(editor).dataset.theme;
+  const color=getComputedStyle(document.body).getPropertyValue('--craft-bar').trim();
+  document.querySelector('meta[name=theme-color]').content=color;
+}
 function showMediaRecovery() {
   const files=offline.get(editor) || [];
   $('recover-media').hidden=!files.length;
@@ -23,6 +29,24 @@ async function load(app,{allowOffline=false}={}) {
   mounting.set(app,controller);
   mask.hidden=false;progress('Memulai editor');
   const promise=mount(pane.querySelector('.surface'),target,app,saveOne,controller.signal,progress,{allowOffline}).then(r=>{
+    let pending=false,timer;
+    r.syncTheme=async()=>{
+      if(pending || !r.frame.isConnected) return;
+      pending=true;
+      try {
+        const theme=await editorTheme(r.api,app);
+        if(!r.frame.isConnected) return;
+        pane.dataset.theme=theme;
+        if(editor===app) applyShellTheme();
+      } catch {} finally {pending=false;}
+    };
+    function themeAfterInput() {
+      clearTimeout(timer);
+      timer=setTimeout(r.syncTheme,140);
+    }
+    r.frame.contentWindow.addEventListener('pointerup',themeAfterInput,true);
+    r.frame.contentWindow.addEventListener('keyup',themeAfterInput,true);
+    void r.syncTheme();
     mask.hidden=true;
     offline.set(app,r.missing);
     if(editor===app) {
@@ -57,6 +81,7 @@ function run(app,fn) {
 function focus(app) {
   if(switching || !scene) return;
   editor=app;
+  applyShellTheme();
   for(const [id,pane] of panes) {
     pane.classList.toggle('current',id===app);
     pane.inert=!multi && id!==app;
@@ -66,7 +91,9 @@ function focus(app) {
   $('compact-film').hidden=app!=='filmcraft' && !multi;
   $('transfer').textContent=app==='figcraft'?'Kirim artwork ke EffectCraft':'Kirim komposisi ke FilmCraft';
   showMediaRecovery();
-  announce();return load(app).catch(error=>{if(error.name!=='AbortError') report(error);});
+  announce();
+  return load(app).then(runtime=>{void runtime.syncTheme();return runtime;})
+    .catch(error=>{if(error.name!=='AbortError') report(error);});
 }
 function saveOne(app) {return run(app,r=>r.checkpoint()).then(()=>status(scene.name+' · Tersimpan')).catch(report);}
 async function saveAll() {
@@ -130,13 +157,17 @@ async function transfer() {
   } finally {$('transfer').disabled=false;}
 }
 for(const [app,name] of Object.entries(names)) {
-  const pane=document.createElement('section');pane.className='editor-pane';pane.dataset.editor=app;
+  const pane=document.createElement('section');pane.className='editor-pane';pane.dataset.editor=app;pane.dataset.craft=app;
+  pane.dataset.theme=app==='figcraft' && !matchMedia('(prefers-color-scheme: dark)').matches?'light':'dark';
   pane.innerHTML='<button class="pane-label"></button><div class="editor-scroll" tabindex="0"><div class="surface"><div class="cursors"></div></div></div><div class="loading" hidden></div>';
   pane.firstChild.textContent=name;pane.firstChild.onclick=()=>focus(app);
   pane.querySelector('.editor-scroll').setAttribute('aria-label','Area editor '+name);
   $('canvases').append(pane);panes.set(app,pane);
 }
-filmTitle=filmMenu(panes.get('filmcraft'),{run,report});
+filmTitle=filmMenu(panes.get('filmcraft'),{run,report,onAppearance:()=>runtimes.get('filmcraft')?.then(r=>r.syncTheme()).catch(()=>{})});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
+  for(const promise of runtimes.values()) promise.then(r=>r.syncTheme()).catch(()=>{});
+});
 function drawer(which) {
   const open=which && ($('drawer').hidden || $(which).hidden);
   $('drawer').hidden=!open;$('crew').hidden=which!=='crew';$('assets').hidden=which!=='assets';

@@ -27,6 +27,20 @@ export async function tool(name,input={}) {
   const response=await request('/api/tool',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,input})});
   return (await response.json()).result;
 }
+export async function editorTheme(api,app) {
+  if(app==='figcraft') {
+    const {dark}=await api.request('ui.inspect',{});
+    return dark?'dark':'light';
+  }
+  const pref=await api.execute('prefs.get',{key:'appearance'});
+  const mode=pref.appearanceMode;
+  const dark=mode==='auto'?matchMedia('(prefers-color-scheme: dark)').matches:mode==='dark';
+  const theme=(mode && (dark?pref.darkTheme:pref.lightTheme)) || pref.colorTheme || pref.theme;
+  if(theme==='light') return 'light';
+  if(app==='filmcraft' && theme==='dark') return 'medium';
+  if(app==='effectcraft' && theme==='darker') return 'darker';
+  return 'dark';
+}
 function base64(bytes) {
   return new Promise((resolve,reject)=>{
     const reader=new FileReader();

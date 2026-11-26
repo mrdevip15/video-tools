@@ -1,5 +1,5 @@
 // The native bar is painted into the WASM canvas. Keep its controls reachable at the pane's visible width.
-export function filmMenu(pane,{run,report}) {
+export function filmMenu(pane,{run,report,onAppearance}) {
   const bar=document.createElement('div'),popup=document.createElement('div');
   bar.className='film-strip';popup.className='film-popup';popup.hidden=true;
   bar.innerHTML='<button class="menu-trigger" aria-expanded="false" aria-controls="film-commands">☰ Menu</button>';
@@ -43,6 +43,7 @@ export function filmMenu(pane,{run,report}) {
           if(cmd.quick) {
             if(['header.quickExport','header.workspaces'].includes(cmd.id)) scroll.scrollLeft=scroll.scrollWidth;
             await native('ui.click',{id:cmd.id});
+            if(cmd.id==='header.appearance') onAppearance();
           } else await native('ui.menu.invoke',{id:cmd.id,params:{}});
           pane.querySelector('iframe')?.contentWindow.focus();
         } catch(error){report(error);}
