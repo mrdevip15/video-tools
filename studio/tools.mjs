@@ -1,5 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import {crew} from './crew.mjs';
+import {themes} from './themes.mjs';
 
 const track=z.enum(['video','vo','music','sfx']);
 const time=z.number().finite().min(0).max(7200);
@@ -8,6 +10,10 @@ const id=z.string().min(1).max(160);
 const craft=z.enum(['filmcraft','effectcraft','figcraft']);
 
 export const tools={
+  get_agent_references:['Read the library references explicitly assigned to this agent, including previews and notes.',{agent:z.enum(crew.map(a=>a.name))}],
+  set_agent_reference:['Assign, update or remove a library reference for one agent.',{agent:z.enum(crew.map(a=>a.name)),assetId:id,assigned:z.boolean(),note:z.string().max(360).optional(),revision}],
+  create_theme_scene:['Build an editable cue from isolated VFX and audio components. Returns a job ID. Use planner agent with explicit component IDs from list_components, or use library or codex for automatic selection.',{themeId:z.enum(themes.map(t=>t.id)),planner:z.enum(['library','codex','agent']).default('library'),
+    picks:z.object({vfx:id.nullable(),vo:id.nullable(),music:id.nullable(),sfx:id.nullable(),ambience:id.nullable().optional()}).strict().optional()}],
   craft_roster:['List the seven Studio agent callsigns, their editing roles, suggested workspaces, and cursor colors.',{}],
   craft_sessions:['List live combined-editor sessions. Use an id when more than one browser is open.',{}],
   craft_command:['Work directly in a live FilmCraft, EffectCraft or FigCraft editor. Multiple agents can target the same session and editor. Use focus to show where you are looking, commands to discover native commands (filter with command), inspect to read current state and revision, or execute with explicit object ids to edit and checkpoint. Supply expectedRevision when an edit depends on a previous read. An optional normalized pointer visualizes focus without clicking.',{
@@ -18,7 +24,8 @@ export const tools={
     label:z.string().trim().min(1).max(120),
     pointer:z.object({x:z.number().min(0).max(1),y:z.number().min(0).max(1)}).optional()}],
   list_assets:['List library assets, media previews, and available native Craft sources.',{group:z.enum(['edit','vo','music','sfx','vfx']).optional()}],
-  import_media:['Import an audio or video file located inside the Video Tools workspace.',{file:z.string().min(1).max(1000)}],
+  list_components:['List reusable isolated effects, voice, music and ambience with media preview URLs.',{group:z.enum(['vfx','vo','music','sfx','ambience']).optional()}],
+  import_media:['Import an audio or video file located inside the Video Tools workspace, optionally into a gallery category.',{file:z.string().min(1).max(1000),group:z.enum(['edit','vo','music','sfx','vfx','ambience']).optional()}],
   get_project:['Read the library rough-cut timeline and clip timings (/library). For the open native editor use craft_command.',{}],
   rename_project:['Rename the current project.',{name:z.string().trim().min(1).max(90),revision}],
   set_asset_choice:['Record whether a library asset is kept, excluded, or pending. Source files stay available.',{
@@ -49,11 +56,11 @@ export function validate(name, input) {
 
 export function makeMcp(execute) {
   const server=new McpServer({name:'video-tools-studio',version:'0.2.0'},{
-    instructions:'For collaborative editing, use craft_roster, craft_sessions and craft_command. Pick a callsign with a suitable role. Agents can share one live browser session and one editor. Use distinct agent names, explicit target ids and an expectedRevision for dependent changes. The other timeline tools operate on the library rough cut.',
+    instructions:'Pick a callsign with craft_roster and read get_agent_references for its media examples and notes before editing. Use craft_sessions and craft_command for live editing. Agents can share one session and editor. Use explicit target ids and expectedRevision for dependent changes. create_theme_scene builds a separate native draft using library assets. The rough-cut timeline tools operate on /library.',
   });
   for(const [name,[description,inputSchema]] of Object.entries(tools)){
     server.registerTool(name,{description,inputSchema,annotations:{
-      readOnlyHint:['craft_roster','craft_sessions','list_assets','get_project','get_job','inspect_craft'].includes(name),
+      readOnlyHint:['get_agent_references','list_components','craft_roster','craft_sessions','list_assets','get_project','get_job','inspect_craft'].includes(name),
       destructiveHint:name==='remove_clip',
     }},async parameters=>{
       try {

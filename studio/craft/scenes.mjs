@@ -30,17 +30,18 @@ export async function createScenes(root, work, engine) {
     return {name:key.slice(0,8)+'-'+path.parse(actual).name+ext,url:'/scene-media/'+key+ext};
   }
   const assets = engine.operations.list_assets();
-  const scenes = assets.filter(asset => asset.group === 'edit' && asset.crafts.includes('filmcraft'))
+  const originals = assets.filter(asset => asset.group === 'edit' && asset.crafts.includes('filmcraft'))
     .map(asset => ({id:asset.id,name:asset.name,crafts:asset.crafts}));
-  if (!scenes.length) scenes.push({id:'untitled',name:'Untitled',crafts:[]});
+  if (!originals.length) originals.push({id:'untitled',name:'Untitled',crafts:[]});
+  const scenes=()=>originals.concat([...engine.jobs.values()].filter(j=>j.state==='done' && j.scene).map(j=>j.scene));
   const check = (id, app) => {
-    if (!scenes.some(scene => scene.id === id) || !kinds.includes(app)) throw invalid('Scene atau editor tidak ditemukan.',404);
+    if (!scenes().some(scene => scene.id === id) || !kinds.includes(app)) throw invalid('Scene atau editor tidak ditemukan.',404);
     return path.join(directory,id+'-'+app+'.json');
   };
   async function original(id, app) {
     if (id === 'untitled') return {doc:null,files:[]};
-    const asset = engine.asset(id);
-    let source = asset.native[app];
+    const draft=id.startsWith('draft-') && engine.jobs.get(id.slice(6));
+    let source=draft ? (app==='filmcraft'?draft.file:null) : engine.asset(id).native[app];
     if (!source && app === 'figcraft' && assets.some(a => a.id === 'VFX-'+id)) source = engine.asset('VFX-'+id).native.figcraft;
     if (!source) return {doc:null,files:[]};
     const bytes = await readFile(source);
@@ -52,8 +53,11 @@ export async function createScenes(root, work, engine) {
       const ref = app === 'filmcraft' ? item.kind?.Media?.media?.File : item.kind;
       if (typeof ref?.path !== 'string' || !ref.path) continue;
       const actual = await realpath(path.resolve(path.dirname(source),ref.path));
-      const relative = path.relative(root,actual);
-      if (relative.startsWith('..'+path.sep) || path.isAbsolute(relative) || !mediaExt.test(path.extname(actual))) {
+      const local=[root,path.join(work,'media')].some(dir=>{
+        const relative=path.relative(dir,actual);
+        return relative!=='..' && !relative.startsWith('..'+path.sep) && !path.isAbsolute(relative);
+      });
+      if (!local || !mediaExt.test(path.extname(actual))) {
         throw invalid('Media proyek berada di luar library: '+path.basename(actual));
       }
       const {name,url}=await register(actual,app);
@@ -125,5 +129,5 @@ export async function createScenes(root, work, engine) {
       return {url:'/scene-blob/'+token};
     } finally { await rm(tmp,{force:true}); }
   }
-  return {scenes,load,save,media,upload,registerAsset:id=>register(engine.asset(id).file,'filmcraft')};
+  return {scenes,load,save,media,upload,registerAsset:async id=>register(await engine.file(id),'filmcraft')};
 }

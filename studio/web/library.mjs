@@ -1,47 +1,172 @@
 import {request,tool} from './editors.mjs';
+import {crew} from '/crew.mjs';
 
-export async function library({run,focus,status,report,scene}) {
+const groups={sfx:'SFX',vfx:'VFX',music:'Musik',vo:'VO',ambience:'Ambience'};
+const descriptions={manga:'Tinta, halftone dan dentuman mesin cetak.',mirage:'Refraksi panas dan dengung kaca gesek.',
+  comedy:'Reaksi maskot, bunyi kartun dan musik arcade.',ninjutsu:'Mantra Katon, lintasan shuriken dan perkusi Jepang.'};
+async function finishJob(job) {
+  while(job.state==='running') {
+    await new Promise(resolve=>setTimeout(resolve,500));
+    job=await tool('get_job',{id:job.id});
+  }
+  if(job.state!=='done') throw new Error(job.error || 'Job gagal.');
+  return job;
+}
+export async function library({run,focus,status,report,refreshScenes,openScene}) {
   const $=id=>document.getElementById(id);
-  const workspace=await (await request('/api/workspace')).json();
-  let project=workspace.project, analysis;
-  const current=()=>workspace.assets.find(a=>a.id===$('asset').value);
+  let workspace=await (await request('/api/workspace')).json();
+  let project=workspace.project, analysis, visible=[];
+  let selectedId,category='sfx',analysisPending=false;
+  const find=id=>workspace.components.find(a=>a.id===id);
+  const current=()=>find(selectedId);
+  function accept(snapshot) {if(snapshot.revision>=project.revision) project=snapshot;}
+  function showAsset(id) {
+    if(!visible.some(a=>a.id===id)) {category=find(id).group;$('asset-search').value='';}
+    selectedId=id;list();$('asset-detail').scrollIntoView({block:'nearest'});
+  }
   async function choose(id,choice) {
     try {
-      project=await tool('set_asset_choice',{assetId:id,choice});
-      choices();showChoice();
+      accept(await tool('set_asset_choice',{assetId:id,choice}));
+      choices();highlight();
     } catch(error){report(error);}
   }
-  function showChoice() {
+  function highlight() {
     for(const id of ['keep','exclude']) $(id).setAttribute('aria-pressed',String(project.choices[current()?.id]===id));
+    for(const card of $('asset-grid').querySelectorAll('button')) {
+      card.setAttribute('aria-pressed',String(card.dataset.id===selectedId));
+      card.dataset.choice=project.choices[card.dataset.id] || '';
+    }
   }
   function choices() {
     const body=$('choices').tBodies[0];body.replaceChildren();
-    for(const option of $('asset').options) {
-      const id=option.value,row=body.insertRow(),preview=document.createElement('button');
-      preview.textContent=option.text;preview.onclick=()=>{$('asset').value=id;update();};
+    for(const {id,name} of visible) {
+      const row=body.insertRow(),preview=document.createElement('button');
+      preview.textContent=name;preview.onclick=()=>showAsset(id);
       row.insertCell().append(preview);
       for(const [key,label,mark] of [['keep','Masuk','✓'],['exclude','Keluar','×']]) {
-        const btn=document.createElement('button');btn.textContent=mark;btn.setAttribute('aria-label',label+' · '+option.text);
+        const btn=document.createElement('button');btn.textContent=mark;btn.setAttribute('aria-label',label+' · '+name);
         btn.setAttribute('aria-pressed',String(project.choices[id]===key));btn.onclick=()=>choose(id,key);row.insertCell().append(btn);
       }
     }
   }
   function update() {
-    const a=current();$('preview').replaceChildren();$('analysis').replaceChildren();analysis=null;
+    const a=current();$('preview').querySelector('video,audio')?.pause();
+    $('preview').replaceChildren();$('analysis').replaceChildren();analysis=null;
+    $('asset-detail').hidden=!a;$('analyze').disabled=a?.type!=='audio' || analysisPending;$('beat-details').hidden=a?.type!=='audio';
+    highlight();references();
     if(!a) return;
-    const player=document.createElement(a.type==='video'?'video':'audio');
-    player.src=a.media;player.controls=true;player.preload='none';$('preview').append(player);
-    showChoice();
+    $('asset-kind').textContent=groups[a.group];$('asset-name').textContent=a.name;$('asset-description').textContent=a.detail;
+    $('preview').classList.toggle('transparency',a.group==='vfx');
+    if(a.type==='image'){
+      const img=document.createElement('img');img.src=a.media;img.alt=a.name;$('preview').append(img);return;
+    }
+    const player=document.createElement(a.type);
+    if(a.type==='video') {player.poster=a.thumbnail;player.playsInline=true;}
+    player.src=a.media;player.controls=true;player.preload='metadata';player.setAttribute('aria-label','Preview '+a.name);
+    $('preview').append(player);
   }
   function list() {
-    $('asset').replaceChildren();
-    const group=$('group').value;
-    for(const a of workspace.assets.filter(a=>!group || a.group===group)) $('asset').add(new Option(a.name,a.id));
-    const preferred=(group==='music'?'MUS-':group==='vo'?'VO-':group==='sfx'?'SFX-':group==='vfx'?'VFX-':'')+scene().id;
-    if([...$('asset').options].some(o=>o.value===preferred)) $('asset').value=preferred;
+    const search=$('asset-search').value.trim().toLocaleLowerCase();
+    visible=workspace.components.filter(a=>a.group===category && (a.name+' '+a.detail+' '+a.id).toLocaleLowerCase().includes(search))
+      .sort((a,b)=>Number(Boolean(b.componentOnly))-Number(Boolean(a.componentOnly)));
+    $('component-groups').replaceChildren(...Object.entries(groups).map(([id,label])=>{
+      const button=document.createElement('button');button.dataset.group=id;button.textContent=label;
+      button.setAttribute('aria-pressed',String(category===id));
+      button.onclick=()=>{category=id;$('asset-search').value='';list();$('component-groups').querySelector('[aria-pressed=true]')?.focus();};
+      return button;
+    }));
+    $('asset-count').textContent=visible.length+' '+groups[category];
+    $('asset-grid').dataset.category=category;
+    $('import-file').accept=category==='vfx'?'video/*,image/png,image/jpeg,image/webp':'audio/*';
+    if(!visible.some(a=>a.id===selectedId)) selectedId=visible[0]?.id;
+    $('asset-grid').replaceChildren(...visible.map(a=>{
+      const card=document.createElement('button'),art=document.createElement('img'),caption=document.createElement('span');
+      card.className='asset-card';card.dataset.id=a.id;card.dataset.group=a.group;card.title=a.name;
+      card.setAttribute('aria-label',groups[a.group]+' · '+a.name);
+      art.src=a.thumbnail;art.loading='lazy';art.decoding='async';art.alt='';
+      const kind=document.createElement('small'),name=document.createElement('strong');
+      kind.textContent=a.type==='image'?'PNG':a.group==='vfx'?'Overlay':a.group==='sfx' && a.componentOnly?'One-shot · '+a.duration.toFixed(2)+' s':groups[a.group];
+      name.textContent=a.name;caption.append(kind,name);card.append(art,caption);
+      card.onclick=()=>{
+        if(selectedId!==a.id){selectedId=a.id;update();}
+        const player=$('preview').querySelector('audio,video');
+        if(player) {if(player.paused) player.play().catch(report);else player.pause();}
+      };return card;
+    }));
+    if(!visible.length) $('asset-grid').textContent='Tidak ada aset yang cocok.';
     choices();update();
   }
-  $('asset').onchange=update;$('group').onchange=list;list();
+  function references() {
+    const agent=$('ref-agent').value,ids=project.references?.[agent] || [];
+    const assigned=ids.includes(selectedId);
+    $('ref-note').disabled=!current();$('assign-ref').disabled=!current();
+    $('ref-note').value=project.referenceNotes?.[agent]?.[selectedId] || '';
+    $('assign-ref').textContent=assigned?'Simpan catatan':'Kirim referensi';
+    $('ref-list').replaceChildren(...ids.filter(find).map(id=>{
+      const item=document.createElement('li'),preview=document.createElement('button'),remove=document.createElement('button');
+      const name=find(id).name;preview.textContent=name;preview.onclick=()=>showAsset(id);
+      remove.textContent='×';remove.setAttribute('aria-label','Lepas '+name+' dari '+agent);
+      remove.onclick=()=>assign(agent,id,false);item.append(preview,remove);return item;
+    }));
+  }
+  async function assign(agent,assetId,assigned) {
+    const note=$('ref-note').value.trim();
+    try {
+      accept(await tool('set_agent_reference',{agent,assetId,assigned,...(assigned?{note}:{})}));
+      references();status(find(assetId).name+(assigned?' tersimpan untuk ':' dilepas dari ')+agent+'.');
+    } catch(error){report(error);}
+  }
+  for(const a of crew) $('ref-agent').add(new Option(a.name+' · '+a.role,a.name));
+  $('ref-agent').onchange=references;
+  $('assign-ref').onclick=()=>current() && assign($('ref-agent').value,selectedId,true);
+  $('asset-search').oninput=list;list();
+  $('import-library').onclick=()=>$('import-file').click();
+  $('import-file').onchange=async()=>{
+    const file=$('import-file').files[0];if(!file) return;
+    $('import-library').disabled=true;
+    try {
+      const query=new URLSearchParams({name:file.name,group:category});
+      const a=await (await request('/api/import?'+query,{method:'POST',body:file})).json();
+      workspace.components.push(a);category=a.group;$('asset-search').value='';selectedId=a.id;list();status(a.name+' masuk ke galeri.');
+    } catch(error){report(error);} finally {$('import-library').disabled=false;$('import-file').value='';}
+  };
+  function tab(auto) {
+    $('browse-page').hidden=auto;$('auto-page').hidden=!auto;
+    $('browse').setAttribute('aria-pressed',String(!auto));$('auto').setAttribute('aria-pressed',String(auto));
+    if(auto) $('preview').querySelector('audio,video')?.pause();
+  }
+  $('browse').onclick=()=>tab(false);$('auto').onclick=()=>tab(true);
+  for(const [i,theme] of workspace.themes.entries()) {
+    const label=document.createElement('label'),radio=document.createElement('input'),name=document.createElement('strong'),info=document.createElement('span');
+    radio.type='radio';radio.name='theme';radio.value=theme.id;radio.checked=i===0;
+    name.textContent=theme.name;info.textContent=descriptions[theme.id];label.append(radio,name,info);$('themes').append(label);
+  }
+  function plannerInfo(){
+    $('planner-info').textContent=$('planner').value==='codex'?
+      'Codex menerima metadata dan catatan referensi. Jika CLI gagal, Studio memakai pencocokan lokal.':
+      'Susun overlay VFX, VO, musik dan SFX sebagai track terpisah di draft baru. Pilihan Masuk dan referensi agen ikut dipertimbangkan.';
+  }
+  $('planner').onchange=plannerInfo;plannerInfo();
+  $('make-draft').onclick=async()=>{
+    const themeId=$('themes').querySelector(':checked').value,planner=$('planner').value;
+    $('make-draft').disabled=true;$('draft-result').hidden=true;
+    $('draft-status').textContent='Memilih aset dan menyusun timeline…';
+    try {
+      const job=await finishJob(await tool('create_theme_scene',{themeId,planner}));
+      await refreshScenes();
+      const heading=document.createElement('h2'),items=document.createElement('dl'),open=document.createElement('button');
+      heading.textContent=job.scene.name;
+      for(const [slot,id] of Object.entries(job.plan.picks)) {
+        if(!id) continue;
+        const label=document.createElement('dt'),value=document.createElement('dd');
+        label.textContent=groups[slot];value.textContent=find(id)?.name || id;items.append(label,value);
+      }
+      open.id='open-draft';open.textContent='Buka di FilmCraft';open.onclick=()=>openScene(job.scene).catch(report);
+      $('draft-result').replaceChildren(heading,items,open);$('draft-result').hidden=false;
+      $('draft-status').textContent=job.plan.notice || 'Draft siap · '+job.plan.planner;
+    } catch(error) {$('draft-status').textContent=error.message;report(error);}
+    finally {$('make-draft').disabled=false;}
+  };
   for(const choice of ['keep','exclude']) $(choice).onclick=()=>current() && choose(current().id,choice);
   $('to-bin').onclick=async()=>{
     const a=current();if(!a) return;
@@ -57,12 +182,10 @@ export async function library({run,focus,status,report,scene}) {
   };
   $('analyze').onclick=async()=>{
     const a=current();if(!a) return;
-    $('analyze').disabled=true;status('Menganalisis '+a.name+'…');
+    analysisPending=true;$('analyze').disabled=true;status('Menganalisis '+a.name+'…');
     try {
       const bpm=Number($('bpm').value);
-      let job=await tool('analyze_audio',{assetId:a.id,cutEvery:Number($('period').value),...(bpm?{bpm}:{})});
-      while(job.state==='running') {await new Promise(r=>setTimeout(r,400));job=await tool('get_job',{id:job.id});}
-      if(job.state!=='done') throw new Error(job.error || 'Analisis gagal.');
+      const job=await finishJob(await tool('analyze_audio',{assetId:a.id,cutEvery:Number($('period').value),...(bpm?{bpm}:{})}));
       if(current()?.id!==a.id) return;
       analysis=job.result;
       const canvas=document.createElement('canvas');canvas.width=500;canvas.height=90;canvas.setAttribute('aria-label','Waveform dan beat');
@@ -99,6 +222,10 @@ export async function library({run,focus,status,report,scene}) {
       const hint=document.createElement('small');hint.textContent='Marker mengikuti klip audio yang cocok, atau dimulai dari playhead.';
       const download=document.createElement('a');download.href=job.download+'?download';download.textContent='Unduh analisis JSON';
       $('analysis').replaceChildren(canvas,summary,marks,hint,download);status('Analisis selesai.');
-    } catch(error){report(error);} finally {$('analyze').disabled=false;}
+    } catch(error){report(error);} finally {analysisPending=false;$('analyze').disabled=current()?.type!=='audio';}
+  };
+  return async()=>{
+    const fresh=await (await request('/api/workspace')).json();
+    accept(fresh.project);workspace=fresh;list();
   };
 }

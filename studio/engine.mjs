@@ -4,7 +4,9 @@ import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { scanCatalog, publicAsset } from './catalog.mjs';
+import { scanCatalog, publicAsset, asComponent } from './catalog.mjs';
+import {componentFiles} from './components.mjs';
+import { selectTheme } from './themes.mjs';
 
 export const tracks = ['video', 'vo', 'music', 'sfx'];
 export const looks = {
@@ -194,7 +196,12 @@ export async function createEngine(root, work) {
     if(!entry) throw fail('Aset tidak ditemukan: '+id,404);
     return entry;
   };
-  const snapshot=()=>({ ...project, duration:projectDuration(project), assetCount:catalog.size });
+  const materialize=componentFiles(run);
+  const snapshot=()=>{
+    const choices={...project.choices};
+    for(const a of catalog.values()) if(a.choiceParent && choices[a.choiceParent]) choices[a.id]??=choices[a.choiceParent];
+    return { ...project,choices,duration:projectDuration(project),assetCount:[...catalog.values()].filter(a=>!a.componentOnly).length };
+  };
   const sort=(a,b)=>a.start-b.start || tracks.indexOf(a.track)-tracks.indexOf(b.track);
   const find=(draft,id)=>{
     const result=draft.clips.find(clip=>clip.id===id);
@@ -225,6 +232,7 @@ export async function createEngine(root, work) {
   });
 
   async function craftPath(id,engine) {
+    await materialize(asset(id));
     const file=asset(id).native[engine];
     if(!file) throw fail('Aset ini tidak memiliki proyek '+engine+'.',404);
     return {file,binary:craftBinary(engine)};
@@ -246,17 +254,51 @@ export async function createEngine(root, work) {
   }
 
   const operations={
-    list_assets: ({group}={})=>Array.from(catalog.values()).filter(item=>!group||item.group===group).map(publicAsset),
-    import_media: async ({file})=>{
+    list_assets: ({group}={})=>Array.from(catalog.values()).filter(item=>!item.componentOnly && (!group||item.group===group)).map(publicAsset),
+    list_components: ({group}={})=>Array.from(catalog.values()).map(asComponent).filter(a=>a && (!group||a.group===group)),
+    import_media: async ({file,group})=>{
       const actual=await realpath(path.resolve(root,file));
       const relative=path.relative(await realpath(root),actual);
       if(!relative || path.isAbsolute(relative) || relative==='..' || relative.startsWith('..'+path.sep)) {
         throw fail('Impor MCP menerima media dari folder repo ini.',403);
       }
       if(!(await stat(actual)).isFile()) throw fail('Pilih file audio atau video.');
-      return upload(createReadStream(actual),path.basename(actual));
+      return upload(createReadStream(actual),path.basename(actual),group);
     },
     get_project: snapshot,
+    get_agent_references:({agent})=>(project.references?.[agent]||[]).map(id=>asComponent(asset(id))).filter(Boolean)
+      .map(a=>({...a,note:project.referenceNotes?.[agent]?.[a.id]||''})),
+    set_agent_reference:({agent,assetId,assigned,note,revision},actor)=>mutate(revision,actor,draft=>{
+      if(assigned && !asComponent(asset(assetId))) throw fail('Pilih komponen dari galeri.');
+      draft.references??={};draft.referenceNotes??={};draft.referenceNotes[agent]??={};
+      const ids=new Set(draft.references[agent] || []);
+      if(assigned) {
+        ids.add(assetId);
+        if(note!==undefined) draft.referenceNotes[agent][assetId]=note;
+      } else {ids.delete(assetId);delete draft.referenceNotes[agent][assetId];}
+      draft.references[agent]=[...ids];
+    }),
+    create_theme_scene:input=>startJob('draft tema',async directory=>{
+      const plan=await selectTheme(input,operations.list_components(),structuredClone(snapshot()),directory);
+      const key=path.basename(directory);
+      const name=plan.name+' · '+key.slice(0,4);
+      const durations=new Map(await Promise.all(Object.values(plan.picks).filter(Boolean).map(async id=>{
+        if(asset(id).type==='image') return [id,asset(id).duration];
+        const output=await run('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',await materialize(asset(id))]);
+        const seconds=Number(output.toString().trim());
+        if(!Number.isFinite(seconds)||seconds<frame) throw fail('Durasi media tidak valid untuk '+asset(id).name);
+        return [id,seconds];
+      })));
+      const length=12;
+      const clips=Object.entries(plan.picks).filter(([,id])=>id).map(([slot,assetId])=>({
+        id:randomUUID(),assetId,track:({vfx:'video',ambience:'sfx'})[slot] || slot,
+        start:durations.size>1?snap(asset(assetId).timelineOffset || 0):0,sourceIn:0,
+        duration:Math.floor(Math.min(length,durations.get(assetId))*30+.00001)/30,look:'clean',
+        gain:({music:.55,sfx:.85,ambience:.45})[slot]??1,muted:false,sourceAudio:false,
+      }));
+      const exported=await filmcraftExport({name,clips},asset,directory);
+      return {...exported,plan,scene:{id:'draft-'+key,name,crafts:['filmcraft']}};
+    }),
     rename_project: ({name,revision},actor)=>mutate(revision,actor,draft=>{ draft.name=name; }),
     set_asset_choice: ({assetId,choice,revision},actor)=>mutate(revision,actor,draft=>{
       asset(assetId);
@@ -264,7 +306,7 @@ export async function createEngine(root, work) {
     }),
     add_clip: ({assetId,track,start,sourceIn=0,duration,gain=1,revision},actor)=>mutate(revision,actor,draft=>{
       const entry=asset(assetId);
-      track ||= entry.type==='video'?'video':entry.group;
+      track ||= entry.type==='video'?'video':entry.group==='ambience'?'sfx':entry.group;
       const clip={id:randomUUID(),assetId,track,start:snap(start??(track==='video'?Math.max(0,...draft.clips
         .filter(c=>c.track==='video').map(c=>c.start+c.duration)):0)),sourceIn:snap(sourceIn),
         duration:snap(duration??Math.floor((entry.duration-sourceIn)*30+.001)/30),
@@ -298,6 +340,7 @@ export async function createEngine(root, work) {
     },
     analyze_audio: ({assetId,bpm,cutEvery=4})=>startJob('analisis',async directory=>{
       const entry=asset(assetId);
+      await materialize(entry);
       const file=path.join(directory,'Beat Markers.json');
       const [,pcm,measurement]=await Promise.all([
         run(process.execPath,[path.join(root,'bin','video-tools.js'),'audio',entry.file,'--fps','30',
@@ -343,9 +386,10 @@ export async function createEngine(root, work) {
     }),
   };
 
-  async function upload(req,name) {
+  async function upload(req,name,group) {
     const extension=path.extname(name).toLowerCase();
-    if(!['.mp4','.mov','.webm','.m4v','.mp3','.wav','.m4a','.ogg','.flac','.aac'].includes(extension))
+    const image=['.png','.jpg','.jpeg','.webp'].includes(extension);
+    if(!image && !['.mp4','.mov','.webm','.m4v','.mp3','.wav','.m4a','.ogg','.flac','.aac'].includes(extension))
       throw fail('Format media belum didukung.');
     const id='IMPORT-'+randomUUID().slice(0,12);
     const file=path.join(work,'media',id+extension);
@@ -361,15 +405,19 @@ export async function createEngine(root, work) {
       const probe=JSON.parse((await run('ffprobe',['-v','error','-show_entries','format=duration:stream=codec_type,codec_name:stream_disposition=attached_pic','-of','json',file])).toString());
       const picture=probe.streams?.find(stream=>stream.codec_type==='video'&&!stream.disposition?.attached_pic);
       const sound=probe.streams?.some(stream=>stream.codec_type==='audio');
-      const duration=Number(probe.format?.duration);
+      const duration=image?3:Number(probe.format?.duration);
       if(!Number.isFinite(duration)||duration<frame||(!picture&&!sound)) throw fail('Tidak bisa membaca media sumber.');
+      if(group && !(picture?['edit','vfx']:['sfx','music','vo','ambience']).includes(group))
+        throw fail('Jenis file tidak cocok dengan kategori yang dipilih.');
       let prepared=file;
-      if(picture && (!['h264','vp8','vp9','av1'].includes(picture.codec_name) || extension==='.mov')) {
-        prepared=path.join(work,'media',id+'-preview.mp4');
-        await run('ffmpeg',['-v','error','-nostdin','-y','-i',file,'-map','0:v:0','-map','0:a:0?','-c:v','libx264',
-          '-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',prepared]);
+      if(!image && picture && (!['h264','vp8','vp9','av1'].includes(picture.codec_name) || extension==='.mov')) {
+        const overlay=group==='vfx';
+        prepared=path.join(work,'media',id+(overlay?'-overlay.webm':'-preview.mp4'));
+        await run('ffmpeg',['-v','error','-nostdin','-y','-i',file,'-map','0:v:0','-map','0:a:0?',
+          ...(overlay?['-c:v','libvpx-vp9','-pix_fmt','yuva420p','-b:v','0','-crf','23','-auto-alt-ref','0','-c:a','libopus']:
+            ['-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart']),prepared]);
       }
-      const entry={id,name:path.basename(name,extension),type:picture?'video':'audio',group:picture?'edit':'sfx',
+      const entry={id,name:path.basename(name,extension),type:image?'image':picture?'video':'audio',group:group || (image?'vfx':picture?'edit':'sfx'),componentOnly:image,
         detail:'Media impor lokal.',file:prepared,native:{},duration,embeddedAudio:Boolean(sound)};
       await locked(async()=>{
         await save(importedFile,[...imported,entry]);
@@ -382,15 +430,26 @@ export async function createEngine(root, work) {
   const thumb=id=>{
     if(thumbs.has(id)) return thumbs.get(id);
     const entry=asset(id);
-    const filename=path.join(work,'thumbs',id+'.jpg');
+    const alpha=entry.componentOnly && entry.type==='video';
+    const ext=alpha?'.png':'.jpg',filename=path.join(work,'thumbs',id+ext);
     const result=(async()=>{
-      if(!(await stat(filename).catch(()=>null))) await run('ffmpeg',['-nostdin','-y','-v','error','-threads','1',
-        '-ss',Math.min(2.1,entry.duration/2),'-i',entry.file,'-frames:v','1','-vf','scale=400:-2',
-        '-q:v','3','-threads','1',filename]);
+      if(!(await stat(filename).catch(()=>null))) {
+        await materialize(entry);
+        const view=entry.type==='audio'
+          ? ['-t',Math.min(12,entry.duration),'-i',entry.file,'-filter_complex',
+            '[0:a:0]aformat=channel_layouts=mono,showwavespic=s=400x110:colors=0xabc8cc:scale=sqrt[wave]','-map','[wave]']
+          : [...(alpha?['-c:v','libvpx-vp9']:[]),'-ss',Math.min(2.1,entry.duration/2),'-i',entry.file,'-vf','scale=400:-2'];
+        const temp=path.join(work,'thumbs',randomUUID()+ext);
+        try {
+          await run('ffmpeg',['-nostdin','-y','-v','error','-threads','1','-filter_complex_threads','1',
+            ...view,'-frames:v','1','-q:v','3','-threads','1',temp]);
+          await rename(temp,filename);
+        } finally { await rm(temp,{force:true}); }
+      }
       return filename;
     })().catch(error=>{thumbs.delete(id);throw error;});
     thumbs.set(id,result);
     return result;
   };
-  return { asset,jobs,operations,upload,thumb,stream:id=>createReadStream(asset(id).file) };
+  return { asset,jobs,operations,upload,thumb,file:id=>materialize(asset(id)) };
 }

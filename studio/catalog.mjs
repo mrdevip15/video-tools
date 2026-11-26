@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { readFile, readdir, stat } from 'node:fs/promises';
+import {componentSources} from './components.mjs';
 
 const labels = { VO: 'vo', Music: 'music', SFX: 'sfx', VFX: 'vfx' };
 const descriptions = {
@@ -48,7 +49,6 @@ export async function loadCatalog(directory, root) {
       const version = versions.find(version => version.assets.includes(entry.id));
       const files = key === 'vfx' ? [version?.video] : entry.files.filter(file => /\.(wav|mp3|flac)$/i.test(file));
       for (const [index, file] of files.entries()) {
-        if (group === 'VO' && index > 0) continue;
         const suffix = index ? '-' + (index+1) : '';
         const duration = entry.id.endsWith('-01') && key !== 'vo' ? 240 : 6.6;
         await add({ id:entry.id+suffix, name:index ? entry.name+' · '+path.parse(file).name : entry.name,
@@ -72,6 +72,7 @@ export async function loadCatalog(directory, root) {
     await add({ id:'ROOM-'+version.id, name:version.name+' · audio lokasi', type:'audio', group:'sfx',
       duration:6.6, detail:'Ambience dan dialog asli dari footage.', embeddedAudio:false }, version.sourceDialogue);
   }
+  assets.push(...await componentSources(from,inventory,path.join(root,'out','craft-components')));
   return assets;
 }
 
@@ -88,7 +89,14 @@ export async function scanCatalog(root) {
 }
 
 export function publicAsset(asset) {
-  const {file,native,...rest}=asset;
+  const {file,native,prepare,...rest}=asset;
   return { ...rest, filename:path.basename(file), media:'/media/'+encodeURIComponent(asset.id),
-    thumbnail:asset.type==='video'?'/thumb/'+encodeURIComponent(asset.id):undefined, crafts:Object.keys(native) };
+    thumbnail:(asset.type==='image'?'/media/':'/thumb/')+encodeURIComponent(asset.id), crafts:Object.keys(native) };
+}
+
+// Old rough cuts use scene renders by ID. The gallery exposes the independently usable media only.
+export function asComponent(asset) {
+  if(asset.type==='audio') return {...publicAsset(asset),group:asset.id.startsWith('ROOM-')?'ambience':asset.group};
+  if(asset.group==='vfx' && (asset.componentOnly || asset.id.startsWith('IMPORT-'))) return publicAsset(asset);
+  return null;
 }

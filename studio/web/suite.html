@@ -13,10 +13,11 @@
       <button data-tab="filmcraft" aria-pressed="true">FilmCraft</button>
       <button data-tab="effectcraft">EffectCraft</button>
       <button data-tab="figcraft">FigCraft</button>
+      <button id="compact-film" aria-pressed="false" title="Ringkas toolbar FilmCraft">Menu ringkas</button>
     </nav>
     <div class="head-actions">
       <button id="multi" aria-pressed="false" title="Tampilkan ketiga canvas">Multi-view</button>
-      <button id="library">Aset &amp; beat</button>
+      <button id="library" aria-controls="drawer" aria-expanded="false">Galeri aset</button>
       <button id="agents">Agen <span id="agent-count">0</span></button>
     </div>
   </header>
@@ -33,18 +34,44 @@
         <p id="empty-feed" class="sub">Belum ada tindakan agen di sesi ini.</p>
       </section>
       <section id="assets" hidden>
-        <select id="group" aria-label="Kategori aset"><option value="">Semua aset</option><option value="vo">VO</option><option value="music">Musik</option><option value="sfx">SFX</option><option value="vfx">VFX</option><option value="edit">Video</option></select>
-        <select id="asset" aria-label="Aset"></select><div id="preview"></div>
-        <div class="row"><button id="keep">Masuk</button><button id="exclude">Keluar</button></div>
-        <details><summary>Tabel pilihan aset</summary><table id="choices">
-          <thead><tr><th>Aset</th><th>Masuk</th><th>Keluar</th></tr></thead><tbody></tbody>
-        </table></details>
-        <button id="to-bin">Impor ke bin FilmCraft</button>
-        <h2>Audio &amp; beat</h2>
+        <div class="gallery-tabs" aria-label="Mode galeri">
+          <button id="browse" aria-pressed="true">Jelajahi</button><button id="auto" aria-pressed="false">Mode otomatis</button>
+        </div>
+        <div id="browse-page" class="gallery-page">
+          <div id="component-groups" aria-label="Kategori komponen"></div>
+          <input type="search" id="asset-search" placeholder="Cari nama, suara atau efek…" aria-label="Cari aset">
+          <div class="gallery-count"><span id="asset-count"></span><button id="import-library">+ Impor aset</button>
+            <input id="import-file" type="file" accept="audio/*" hidden></div>
+          <div id="asset-grid" aria-label="Pilihan preview aset"></div>
+          <div id="asset-detail" class="gallery-page" hidden>
+            <div class="asset-caption"><small id="asset-kind"></small><h2 id="asset-name"></h2><p id="asset-description"></p></div>
+            <div id="preview"></div>
+            <div class="asset-actions"><button id="keep">Masuk</button><button id="exclude">Keluar</button><button id="to-bin">Ke bin FilmCraft</button></div>
+          </div>
+          <section class="gallery-section">
+            <div class="ref-heading"><h2>Referensi agen</h2><select id="ref-agent" aria-label="Agen penerima"></select></div>
+            <div class="ref-edit"><input id="ref-note" maxlength="360" placeholder="Catatan untuk agen…" aria-label="Catatan referensi">
+              <button id="assign-ref">Kirim referensi</button></div>
+            <ul id="ref-list" aria-label="Referensi agen terpilih"></ul>
+          </section>
+          <details id="choice-details"><summary>Tabel pilihan aset</summary><table id="choices">
+            <thead><tr><th>Aset</th><th>Masuk</th><th>Keluar</th></tr></thead><tbody></tbody>
+          </table></details>
+          <details id="beat-details"><summary>Analisis audio &amp; beat</summary><div class="beat-settings">
         <div class="row"><label>BPM acuan<input id="bpm" type="number" min="20" max="400" placeholder="Auto"></label>
         <label>Beat per cut<input id="period" type="number" min="1" max="32" value="4"></label></div>
         <button id="analyze">Analisis audio</button><div id="analysis"></div>
-        <a href="/library" target="_blank" rel="noopener">Buka library lengkap ↗</a>
+          </div></details>
+          <a href="/library" target="_blank" rel="noopener">Buka editor rough cut ↗</a>
+        </div>
+        <div id="auto-page" class="gallery-page" hidden>
+          <fieldset id="themes"><legend>Pilih tema scene</legend></fieldset>
+          <label class="planner-label" for="planner">Pemilih aset</label>
+          <select id="planner"><option value="library">Pencocokan library lokal</option><option value="codex">Agen AI · Codex CLI</option></select>
+          <p id="planner-info" class="sub"></p>
+          <button id="make-draft" class="primary">Buat draft FilmCraft</button>
+          <p id="draft-status" role="status"></p><div id="draft-result" hidden></div>
+        </div>
       </section>
     </aside>
   </div>

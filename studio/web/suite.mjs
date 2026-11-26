@@ -1,10 +1,12 @@
 import {mount,names,request} from './editors.mjs';
 import {presence} from './presence.mjs';
 import {library} from './library.mjs';
+import {filmMenu} from './film-menu.mjs';
 
 const $=id=>document.getElementById(id);
 const panes=new Map(), runtimes=new Map(), queues=new Map();
 let scene,scenes,editor='filmcraft',multi=false,switching=false,announce=()=>{};
+let refreshGallery,filmTitle;
 function status(message,error=false){$('status').textContent=message;$('status').title=message;$('status').classList.toggle('error',error);}
 function report(err){status(err.message || String(err),true);}
 async function load(app) {
@@ -34,6 +36,7 @@ function focus(app) {
   }
   document.querySelectorAll('[data-tab]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.tab===app)));
   $('transfer').hidden=app==='filmcraft';
+  $('compact-film').hidden=app!=='filmcraft' && !multi;
   $('transfer').textContent=app==='figcraft'?'Kirim artwork ke EffectCraft':'Kirim komposisi ke FilmCraft';
   announce();return load(app).catch(report);
 }
@@ -42,16 +45,17 @@ async function saveAll() {
   await Promise.all([...runtimes].map(([app])=>run(app,r=>r.checkpoint())));
   status(scene.name+' · Tersimpan');
 }
-async function setScene(next) {
-  if(scene?.id===next.id || switching) return;
+async function setScene(next,nextEditor=editor) {
+  if(switching) return;
+  if(scene?.id===next.id) {if(nextEditor!==editor) await focus(nextEditor);return;}
   $('scene').disabled=true;switching=true;
   try {
     await Promise.all(queues.values());
     for(const promise of runtimes.values()) await (await promise).checkpoint();
     for(const pane of panes.values()) pane.querySelector('iframe')?.remove();
     runtimes.clear();queues.clear();scene=next;
-    localStorage.setItem('craft.studio.scene',scene.id);
-    await focus(editor);
+    localStorage.setItem('craft.studio.scene',scene.id);filmTitle(scene);
+    await focus(nextEditor);
     if(multi) await Promise.all(Object.keys(names).map(load));
     if(runtimes.has(editor)) status(scene.name);
   } finally {switching=false;$('scene').value=scene?.id || '';$('scene').disabled=false;announce();}
@@ -97,14 +101,21 @@ for(const [app,name] of Object.entries(names)) {
   pane.querySelector('.editor-scroll').setAttribute('aria-label','Area editor '+name);
   $('canvases').append(pane);panes.set(app,pane);
 }
+filmTitle=filmMenu(panes.get('filmcraft'),{run,report});
 function drawer(which) {
   const open=which && ($('drawer').hidden || $(which).hidden);
   $('drawer').hidden=!open;$('crew').hidden=which!=='crew';$('assets').hidden=which!=='assets';
-  $('panel-title').textContent=which==='crew'?'Aktivitas agen':'Aset & beat';
+  const galleryOpen=open && which==='assets';
+  $('drawer').classList.toggle('gallery',Boolean(galleryOpen));
+  $('library').setAttribute('aria-expanded',String(Boolean(galleryOpen)));
+  if(galleryOpen) refreshGallery?.().catch(report);
+  else $('preview').querySelector('audio,video')?.pause();
+  $('panel-title').textContent=which==='crew'?'Aktivitas agen':'Galeri aset';
 }
 document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>focus(btn.dataset.tab));
 $('multi').onclick=()=>{
   multi=!multi;$('multi').setAttribute('aria-pressed',String(multi));$('canvases').classList.toggle('mosaic',multi);
+  $('compact-film').hidden=editor!=='filmcraft' && !multi;
   if(multi) Promise.all(Object.keys(names).map(load)).catch(report);
   for(const [id,pane] of panes) pane.inert=!multi && id!==editor;
 };
@@ -121,12 +132,22 @@ addEventListener('message',event=>{
   const link=document.createElement('a');link.download=msg.name;link.href=URL.createObjectURL(new Blob([msg.bytes]));
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
 });
+async function refreshScenes() {
+  const list=await (await request('/api/scenes')).json();
+  if(scenes && list.length===scenes.length && list.every((s,i)=>s.id===scenes[i].id)) return;
+  scenes=list;$('scene').replaceChildren(...scenes.map(s=>new Option(s.name,s.id)));
+  if(scene) $('scene').value=scene.id;
+}
 try {
-  scenes=await (await request('/api/scenes')).json();
-  for(const s of scenes) $('scene').add(new Option(s.name,s.id));
+  await refreshScenes();
   const wanted=new URLSearchParams(location.search).get('scene')||localStorage.getItem('craft.studio.scene')||'C';
-  await setScene(scenes.find(s=>s.id===wanted)||scenes[0]);
+  const initial=scenes.find(s=>s.id===wanted)||scenes[0];
+  const ready=setScene(initial);
+  refreshGallery=await library({run,focus,status,report,refreshScenes,
+    openScene:async next=>{await setScene(next,'filmcraft');drawer(null);}});
+  if(new URLSearchParams(location.search).get('panel')==='assets' && $('drawer').hidden) drawer('assets');
+  await ready;
   $('scene').onchange=()=>setScene(scenes.find(s=>s.id===$('scene').value)).catch(report);
+  $('scene').onfocus=()=>refreshScenes().catch(report);
   announce=presence({scene:()=>scene,active:()=>editor,pane:id=>panes.get(id),focus,run});
-  await library({run,focus,status,report,scene:()=>scene});
 } catch(error) {report(error);}

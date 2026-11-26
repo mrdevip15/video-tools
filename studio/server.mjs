@@ -12,6 +12,7 @@ import { createScenes } from './craft/scenes.mjs';
 import { liveEditors } from './craft/live.mjs';
 import { encoderSockets } from './craft/encode.mjs';
 import { crew } from './crew.mjs';
+import { themes } from './themes.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url)), root=path.dirname(here);
 const port=Number(process.env.VIDEO_STUDIO_PORT||4174);
@@ -21,7 +22,7 @@ const contentTypes={
   '.wasm':'application/wasm','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json',
   '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8',
   '.json':'application/json; charset=utf-8','.mp4':'video/mp4','.mov':'video/quicktime','.m4v':'video/mp4',
-  '.webm':'video/webm','.jpg':'image/jpeg','.png':'image/png','.wav':'audio/wav','.mp3':'audio/mpeg',
+  '.webm':'video/webm','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.png':'image/png','.wav':'audio/wav','.mp3':'audio/mpeg',
   '.m4a':'audio/mp4','.aac':'audio/aac','.flac':'audio/flac','.ogg':'audio/ogg',
 };
 
@@ -40,7 +41,11 @@ if(process.argv.includes('--stdio')) {
   await installEditors();
   const scenes=await createScenes(root,work,engine);
   const send=(res,status,body)=>res.writeHead(status,{'Content-Type':contentTypes['.json'],'Cache-Control':'no-store'}).end(JSON.stringify(body));
-  const execute=(name,params,actor)=>engine.operations[name](validate(name,params),actor);
+  const execute=async(name,params,actor)=>{
+    const result=await engine.operations[name](validate(name,params),actor);
+    if(name==='get_agent_references') return result.map(a=>({...a,previewUrl:origin+a.media,thumbnailUrl:origin+a.thumbnail}));
+    return result;
+  };
   const body=async (req,limit=128_000)=>{
     const chunks=[];
     let bytes=0;
@@ -85,7 +90,7 @@ if(process.argv.includes('--stdio')) {
       const pathname=decodeURIComponent(url.pathname);
       const method=req.method;
       const parts=pathname.split('/').slice(1);
-      if(pathname==='/api/scenes' && method==='GET') return send(res,200,scenes.scenes);
+      if(pathname==='/api/scenes' && method==='GET') return send(res,200,scenes.scenes());
       if(parts[0]==='scene-import' && parts.length===2 && method==='GET') {
         return send(res,200,await scenes.registerAsset(parts[1]));
       }
@@ -104,7 +109,7 @@ if(process.argv.includes('--stdio')) {
       }
       if(pathname==='/api/workspace'&&method==='GET') {
         return send(res,200,{project:engine.operations.get_project(),assets:engine.operations.list_assets(),
-          looks,tools:Object.keys(tools),mcp:origin+'/mcp'});
+          components:engine.operations.list_components(),looks,themes:themes.map(({id,name})=>({id,name})),tools:Object.keys(tools),mcp:origin+'/mcp'});
       }
       if(pathname==='/api/project'&&method==='GET') return send(res,200,engine.operations.get_project());
       if(pathname==='/api/tool'&&method==='POST') {
@@ -112,7 +117,7 @@ if(process.argv.includes('--stdio')) {
         return send(res,200,{result:await execute(name,input,client==='mcp'?'mcp':'studio')});
       }
       if(pathname==='/api/import'&&method==='POST') {
-        return send(res,201,await engine.upload(req,url.searchParams.get('name')||''));
+        return send(res,201,await engine.upload(req,url.searchParams.get('name')||'',url.searchParams.get('group')));
       }
       if(!['GET','HEAD'].includes(method)) return send(res,405,{error:'Metode tidak didukung.'});
       if(pathname==='/crew.mjs') return await sendFile(req,res,path.join(here,'crew.mjs'));
@@ -126,13 +131,13 @@ if(process.argv.includes('--stdio')) {
         const base=rest.length===1 && rest[0]==='index.html' ? path.join(craftRoot,app) : distribution(app);
         return await sendFile(req,res,path.join(base,...rest));
       }
-      if(['/', '/suite.css','/suite.mjs','/editors.mjs','/presence.mjs','/library.mjs'].includes(pathname)) {
+      if(['/', '/suite.css','/suite.mjs','/editors.mjs','/presence.mjs','/library.mjs','/film-menu.mjs'].includes(pathname)) {
         return await sendFile(req,res,path.join(publicDir,pathname==='/'?'suite.html':pathname.slice(1)));
       }
       const sep=pathname.indexOf('/',1);
       const kind=pathname.slice(0,sep);
       const key=pathname.slice(sep+1);
-      if(kind==='/media') return await sendFile(req,res,engine.asset(key).file);
+      if(kind==='/media') return await sendFile(req,res,await engine.file(key));
       if(kind==='/thumb') return await sendFile(req,res,await engine.thumb(key));
       if(kind==='/job-file'){
         const job=engine.jobs.get(key);
@@ -140,7 +145,7 @@ if(process.argv.includes('--stdio')) {
       }
       if(kind==='/craft-file'){
         const file=engine.asset(key).native[url.searchParams.get('engine')];
-        if(file) return await sendFile(req,res,file,path.basename(file));
+        if(file) {await engine.file(key);return await sendFile(req,res,file,path.basename(file));}
       }
       if(['/library', '/style.css','/app.mjs'].includes(pathname)) {
         return await sendFile(req,res,path.join(publicDir,pathname==='/library'?'index.html':pathname.slice(1)));
