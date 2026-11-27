@@ -4,7 +4,21 @@ For a request to make a video with `video-tools`, use the Phase 1 workflow in [R
 
 Before opening the format menu for a new video project, run `& ./scripts/onboard.ps1` from this repo in PowerShell. It verifies the Windows toolchain and installs missing tools. Use `-CheckOnly` for availability checks without installation. If setup reports a failure, continue briefing and identify any tool that blocks the chosen workflow before editing.
 
-When the user provides a YouTube link for download, prefer `yt-dlp` (`py -3.11 -m yt_dlp` on this Windows setup). Pass `--js-runtimes node` to use the provisioned JavaScript runtime. Download the single linked video with `--no-playlist` unless the user requests the playlist.
+## Video links
+
+When the user shares a link to a specific video for a video task, download it with [yt-dlp](https://github.com/yt-dlp/yt-dlp) as part of ingest, even if they only paste the link. Start ingest during briefing so the actual clip can inform the plan. Download a whole playlist or channel only if the user asks for it.
+
+Use the intent from the brief. For a style reference or a video to analyze, inspect the downloaded clip for relevant shots, timing, audio, or captions and use those observations in the brief. For raw footage or clips the user asks to include, inspect the file and carry its local path and candidate source ranges into the edit plan. If the user supplies a video link without specifying its role, treat it as a reference until they indicate it belongs in the edit.
+
+Set `$url` to the supplied video URL and `$mediaDir` to an absolute path in the project's media folder. If a project folder has not been created, use a project subfolder under the repo's ignored `out/media/` directory. Keep references and raw footage in separate subfolders when both are present.
+
+```powershell
+py -3.11 -m yt_dlp --no-js-runtimes --js-runtimes node --no-playlist --windows-filenames --paths $mediaDir --print 'after_move:filepath' -- $url
+```
+
+Use the final path printed by `yt-dlp` and verify the downloaded file with `ffprobe` before using it. If the source cannot be downloaded, report the reason and ask for another link or a local copy.
+
+## Video workflow
 
 1. **Show what we can make.** Run `video-tools formats` or `node bin/video-tools.js formats` and present the formats relevant to the request. If the request is broad, show the full menu. If the user already picked a style, confirm how it applies to this project and mention nearby options briefly.
 2. **Develop a shared brief.** Inspect available footage and references as needed. Discuss unresolved creative decisions one at a time, with a recommendation where useful. Agree on the audience, intended effect, platform, duration, tone, source footage, and deliverable where relevant. Use information the user already provided and keep the discussion proportional to the project.
