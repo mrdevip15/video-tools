@@ -1,14 +1,36 @@
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
-import { createWriteStream, mkdirSync } from "fs";
-import { dirname } from "path";
+import { createWriteStream, existsSync, mkdirSync } from "fs";
+import path, { dirname } from "path";
 import { Readable } from "stream";
 import { finished } from "stream/promises";
+
+/**
+ * Load .env.local into process.env if ELEVENLABS_API_KEY is not already present.
+ */
+export function ensureElevenLabsEnv(envPath = ".env.local") {
+  if (!process.env.ELEVENLABS_API_KEY && existsSync(envPath)) {
+    process.loadEnvFile?.(path.resolve(envPath));
+  }
+}
 
 /**
  * Create an ElevenLabs client reading ELEVENLABS_API_KEY from the environment.
  */
 export function createClient() {
+  ensureElevenLabsEnv();
   return new ElevenLabsClient();
+}
+
+/**
+ * Write a Web ReadableStream or Node Readable returned by the SDK to disk.
+ */
+export async function writeAudioStreamToFile(audio, outputPath) {
+  mkdirSync(dirname(outputPath), { recursive: true });
+  const nodeStream =
+    typeof audio?.getReader === "function" ? Readable.fromWeb(audio) : audio;
+  const outStream = createWriteStream(outputPath);
+  await finished(nodeStream.pipe(outStream));
+  return outputPath;
 }
 
 /**
@@ -34,7 +56,6 @@ export async function synthesizeSpeechToFile({
   nextText,
 }) {
   const client = createClient();
-  mkdirSync(dirname(outputPath), { recursive: true });
 
   const request = {
     text,
@@ -50,7 +71,5 @@ export async function synthesizeSpeechToFile({
   if (nextText) request.nextText = nextText;
 
   const audio = await client.textToSpeech.convert(voiceId, request);
-  const outStream = createWriteStream(outputPath);
-  await finished(Readable.fromWeb(audio).pipe(outStream));
-  return outputPath;
+  return writeAudioStreamToFile(audio, outputPath);
 }

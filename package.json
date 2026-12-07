@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node --env-file=.env.local src/brits-utbk-video.mjs",
     "video:brits": "node --env-file=.env.local src/brits-utbk-video.mjs",
+    "audio:utbk": "node --env-file=.env.local src/generate-video-audio.mjs",
     "example:cube": "node examples/three-cube.js",
     "example:star": "node examples/canvas-star.js",
     "example:bezier": "node examples/svg-bezier.js",
@@ -38,6 +39,7 @@
     "hyperframes": "0.9.89",
     "playwright": "^1.65.1",
     "remotion": "4.0.546",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "zod": "4.6.7"
   }
 }
