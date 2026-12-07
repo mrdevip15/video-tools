@@ -22,6 +22,7 @@ function printFormats() {
   cut-the-signal           Percussive match cuts, diagonal split frames and color accents
   unsent-letter            Paper collage, handwritten title and an animated envelope
   Tutorial or explainer    Screen recordings, labels, diagrams and voice-over
+  bang-motion              Browser motion graphics: openers, promos, bumpers, kinetic type & 6 explainer styles (index.html / MP4)
 
 Start in chat with your topic, footage or links, and preferred platform.
 We'll agree on the brief, storyboard and dialogue before editing.`);

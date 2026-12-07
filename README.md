@@ -55,6 +55,22 @@ Use the bundled [`design-poster` skill](.agents/skills/design-poster/SKILL.md) f
 
 The skill includes a layout lint for exported layer trees. The lint runs with Python 3. The HTML renderer uses Python Playwright, Chromium or Chrome, and Pillow.
 
+## Browser motion graphics (Bang Motion)
+
+Use the bundled [`bang-motion` skill](.agents/skills/bang-motion/SKILL.md) (upstream: [bangtutorial/bang-motion](https://github.com/bangtutorial/bang-motion)) for browser-based motion graphics — openers, product promos, SaaS UI tours, bumpers, kinetic typography, and six explainer styles (continuous action, cartoon collage, visual journalism, white catalog, vintage sketch, and cartoon stage) built as a single `index.html`.
+
+Verification and MP4 frame export scripts live in `.agents/skills/bang-motion/scripts/` and use the repo's installed Playwright Chromium (falling back automatically if Puppeteer is absent):
+
+```powershell
+# Capture key-second verification frames
+$env:URL="file:///D:/WORK/video-tools/out/my-opener/index.html?clean=1"
+node .agents/skills/bang-motion/scripts/snap.mjs out/my-opener/shots 1 4 8 12
+
+# Export deterministic PNG sequence and encode MP4 with FFmpeg
+node .agents/skills/bang-motion/scripts/export-frames.mjs
+ffmpeg -framerate 60 -i frames/f%05d.png -c:v libx264 -pix_fmt yuv420p -crf 16 out/my-opener.mp4
+```
+
 ## Tech Stack Overview
 
 | Category | Tool | Global Availability | Status |
