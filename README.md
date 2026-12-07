@@ -1,42 +1,183 @@
-# Video Tools Pipeline
+<div align="center">
 
-A programmatic video generation pipeline supporting **Three.js (3D)**, **Canvas 2D**, **SVG**, **Anime.js**, and headless **Blender Runner**.
+# 🎬 Video Tools
 
-See the [video style guide](video-style.md) for short-form editing references and the [roadmap](ROADMAP.md) for the raw-footage workflow and future web app.
+**Code-first, agentic video production pipeline for Shorts, Anime VFX Vlogs, Kinetic MVs, and Science Explainers — rendered 100% locally.**
 
-Run `video-tools formats` to see what we can make. In Codex chat, use `$video-tools` with your video idea or footage. The agent develops the brief with you and presents a storyboard and draft dialogue or copy for approval before editing.
+[![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Remotion](https://img.shields.io/badge/Remotion-4.x-0B84F3?logo=react&logoColor=white)](https://www.remotion.dev/)
+[![ElevenLabs](https://img.shields.io/badge/ElevenLabs-v4%20%7C%20SFX%20v3%20%7C%20Music%20v2.5-000000)](https://elevenlabs.io/)
+[![FFmpeg](https://img.shields.io/badge/FFmpeg-8.0-007808?logo=ffmpeg&logoColor=white)](https://ffmpeg.org/)
+[![Blender](https://img.shields.io/badge/Blender-Headless-E87D0D?logo=blender&logoColor=white)](https://www.blender.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](package.json)
 
-## Windows onboarding
+<br />
 
-Run this from the repo in PowerShell to check the toolchain, install missing tools, and verify them again.
+<img src="samples/anime-vfx-vlog/day-2-anime-vfx-vlog-thumbnail.png" alt="Anime VFX Vlog Sample Thumbnail" width="760" />
+
+<br />
+
+[What You Can Make](#-what-you-can-make) •
+[Quick Start](#-quick-start-windows) •
+[ElevenLabs Audio](#-elevenlabs-voice-sfx--music) •
+[CLI & Engines](#-cli-commands) •
+[Creative Skills](#-creative-skills--scene-assets) •
+[Architecture](#-project-structure)
+
+</div>
+
+---
+
+## ✨ Why Video Tools?
+
+Most AI video tools lock you into opaque cloud timelines or generic templates that look like slideshows. **Video Tools** turns your local machine into a programmable studio where every cut, caption, matte, beat marker, sound effect, and shader is version-controlled code:
+
+- **15+ Production Formats** — from beat-synced Kinetic Lyric MVs and Anime VFX Vlogs to presenter-led Science Shorts and 2D Motion Doodles.
+- **Brief → Storyboard → Render Workflow** — inspect footage, lock the hook in the first 3 seconds, review key frames, then render deterministic H.264 MP4s locally.
+- **Studio Audio Built In** — ElevenLabs **TTS (`eleven_v4`)**, **Sound Effects (`eleven_text_to_sound_v3`)**, **Music (`music_v2_5`)**, `faster-whisper` word-level caption sync, and `librosa` beat detection.
+- **Multi-Engine Graphics** — combine **Remotion**, **HyperFrames**, **Three.js**, **Canvas 2D**, **SVG**, **Anime.js**, **Headless Blender**, **Bang Motion**, **FigCraft**, **EffectCraft**, and **FilmCraft** in one repo.
+
+---
+
+## 🎞️ What You Can Make
+
+Run `video-tools formats` (or `node bin/video-tools.js formats`) to browse the full menu. See the [Video Style Guide](video-style.md) for detailed editorial craft and [ROADMAP.md](ROADMAP.md) for the Phase 1 → Phase 2 plan.
+
+| Format | Visual Style & Techniques | Template | Sample Export |
+| :--- | :--- | :--- | :--- |
+| **Anime VFX Vlog** | Travel vlog cut like an anime episode: power-ups, barriers, manga impact frames, original score | [`templates/anime-vfx-vlog`](templates/anime-vfx-vlog/README.md) | [720p/1080p MP4](samples/anime-vfx-vlog/day-2-anime-vfx-vlog-compressed.mp4) |
+| **Vlog Coret-Coret** | Travel vlog with handwritten doodles, paper labels, live dialogue & timed comedy SFX | [`templates/vlog-coret-coret`](templates/vlog-coret-coret/README.md) | [720p MP4](samples/vlog-coret-coret/day-2-jepang-vlog-coret-coret-compressed.mp4) |
+| **Kinetic Lyric MV** | 9:16 roto-depth behind-subject typography, beat camera rig, deep glow & hard cutaways | [`templates/kinetic-lyric-mv`](templates/kinetic-lyric-mv/README.md) | [Short MP4](samples/kinetic-lyric-mv/to-x-mv-short.mp4) |
+| **Floating Chat MV** | Cover teaser with relatable hook, 3D floating glass phone & chat bubbles around the singer | [`templates/floating-chat-mv`](templates/floating-chat-mv/README.md) | [Teaser MP4](samples/floating-chat-mv/to-x-teaser.mp4) |
+| **Cut the Signal / Unsent Letter** | Percussive diagonal split-frame AMV & moving matte-paper desk collage | [`templates/amv-shorts`](templates/amv-shorts/README.md) | [Cut](samples/amv-shorts/cut-the-signal.mp4) · [Letter](samples/amv-shorts/unsent-letter.mp4) |
+| **Sing-Off Battle** | Split-screen vocal battle Short with dynamic reframing, kinetic callouts & beat transitions | [`templates/sing-off-battle`](templates/sing-off-battle/README.md) | — |
+| **Science Short & 2D Motion Doodle** | High-contrast synced word captions, animated UI mockups, numerical reveals & voice-over | [Style Guide](video-style.md#presenter-led-science-short) | — |
+| **Animated Documentary & Tutorials** | Multi-layer 2D scenes, timelines, diagrams, screen recordings & structured narration | [Style Guide](video-style.md#animated-documentary-explainer) | — |
+
+---
+
+## ⚡ Quick Start (Windows)
+
+### 1. One-command toolchain onboarding
+
+Verifies and installs Node.js 22+, Python 3.11, FFmpeg/FFprobe, Blender, Remotion, HyperFrames, Playwright Chromium, `yt-dlp`, `faster-whisper`, `rembg`, audio analysis packages, and ArtCraft tools (FigCraft, EffectCraft, FilmCraft):
 
 ```powershell
+# Full install + verification
 & ./scripts/onboard.ps1
+
+# Check availability only (no installs)
+& ./scripts/onboard.ps1 -CheckOnly
 ```
 
-Use `& ./scripts/onboard.ps1 -CheckOnly` for a report without installs. A nonzero exit code means the report lists tools that still need attention.
+### 2. Explore formats & render your first sample
 
-Onboarding uses WinGet for Node.js, Python 3.11, FFmpeg and FFprobe, and Blender. It sets up the project's npm dependencies, Python audio environment, media packages such as `yt-dlp`, and the browsers used by Playwright, Remotion, HyperFrames, and the poster renderer. It installs FigCraft, EffectCraft, and FilmCraft from the publisher's Windows releases after verifying the published SHA-256 checksum. Windows may require administrator approval for system installers. Transcription and background-removal models download on first use.
+```powershell
+# List all supported video formats
+node bin/video-tools.js formats
 
-For a narrated 2D educational Short that combines photographs, hand-drawn figures, and animated annotations, ask for the [`2d-motion-doodle` style](video-style.md#2d-motion-doodle).
+# Check engine status
+video-tools info
 
-For a travel vlog with handwritten doodles, live dialogue, and timed comedy sounds, ask for the [Vlog Coret-Coret style](video-style.md#vlog-coret-coret). Use the [Remotion template](templates/vlog-coret-coret/README.md) and watch the [compressed Day 2 Japan sample](samples/vlog-coret-coret/day-2-jepang-vlog-coret-coret-compressed.mp4).
+# Run built-in programmatic render examples
+video-tools run-example cube     # Three.js 3D wireframe cube -> out/three_cube.mp4
+video-tools run-example star     # Canvas 2D motion -> out/canvas_star.mp4
+video-tools run-example bezier   # SVG bezier animation -> out/svg_bezier.mp4
+video-tools run-example anime    # Anime.js timeline -> out/anime_motion.mp4
+```
 
-For a travel vlog cut like an anime episode, with power-ups, energy blasts, a time-stop barrier, manga impact frames and lettering, a boss fight and an original score, ask for the [`anime-vfx-vlog` style](video-style.md#anime-vfx-vlog). The [project](templates/anime-vfx-vlog/README.md) builds each effect in EffectCraft and assembles the edit in FilmCraft. Watch the [compressed Day 2 Japan sample](samples/anime-vfx-vlog/day-2-anime-vfx-vlog-compressed.mp4).
+---
 
-For a beat-synced kinetic lyric MV with behind-subject roto-depth typography, a unified camera rig, deep glow, and hard typographic cutaways, ask for the [`kinetic-lyric-mv` style](video-style.md#kinetic-lyric-mv). A reusable Remotion template is in [`templates/kinetic-lyric-mv`](templates/kinetic-lyric-mv/README.md) with a sample export at [`samples/kinetic-lyric-mv/to-x-mv-short.mp4`](samples/kinetic-lyric-mv/to-x-mv-short.mp4).
+## 🎙️ ElevenLabs Voice, SFX & Music
 
-For a song-cover teaser where the ex's chat bubbles and a glass phone float around the singer's head, ask for the [`floating-chat-mv` style](video-style.md#floating-chat-mv). A reusable Remotion template is in [`templates/floating-chat-mv`](templates/floating-chat-mv/README.md).
+Generate studio-grade narration, bespoke sound effects, and instrumental background music directly from Node.js via `@elevenlabs/elevenlabs-js`.
 
-[Cut the Signal](video-style.md#cut-the-signal) cuts on percussion with graphic split frames. [Unsent Letter](video-style.md#unsent-letter) uses a moving paper collage. The two AMV-inspired Shorts share a [Remotion template](templates/amv-shorts/README.md) with the cut list and local render commands.
+### Setup API key (stored safely in `.env.local`, gitignored)
 
-## FigCraft scene assets
+```powershell
+npx -y @elevenlabs/cli@latest onboard init
+```
 
-Use `$figcraft` when a scene calls for a designed title card, lower third, illustrated prop, or collage layer. Size the frame for the intended composition and name each layer that needs its own motion. Save the editable `.figcraft` file in the FigCraft works folder and record its filename, page, and exported frame names in the cut list.
+### Included Modules
 
-Export flat vector artwork as SVG. For artwork with raster effects, export PNG at the size it appears in the final frame. Use a transparent frame background for overlays. Export layers individually when they need separate timing or motion.
+| Module | Model | Purpose |
+| :--- | :--- | :--- |
+| [`src/elevenlabs-tts.mjs`](src/elevenlabs-tts.mjs) | `eleven_v4` | Natural multilingual VO with request stitching (`previousText`/`nextText`) & auto `.env.local` loader |
+| [`src/elevenlabs-sfx.mjs`](src/elevenlabs-sfx.mjs) | `eleven_text_to_sound_v3` | Prompt-driven SFX (`durationSeconds`, `promptInfluence`, `loop`) |
+| [`src/generate-video-audio.mjs`](src/generate-video-audio.mjs) | `eleven_v4` + `sfx_v3` + `music_v2_5` | End-to-end VO, 9 scene SFX cues, and instrumental BGM generator |
 
-From the repo root, a Remotion template can export a frame into its existing `public` directory structure. Set the design path, page, frame, and template to match the project.
+```powershell
+# Generate cached VO, SFX, and instrumental BGM for the UTBK Science Short
+npm run audio:utbk
+
+# Render the BRITS Indonesia 2D Story Animation with ElevenLabs VO
+npm run video:brits
+```
+
+---
+
+## 🛠️ CLI Commands
+
+### Beat & Onset Analysis (`librosa` + FFmpeg)
+
+```powershell
+video-tools audio "D:\Music\track.mp3" --fps 30 --cut-every 4 -o beats.json
+video-tools audio "D:\Music\track.mp3" --bpm 120 --fps 30
+```
+
+Outputs `beats`, `onsets`, and `cuts[]` with frame and second timestamps ready for Remotion `<Sequence>` or HyperFrames clips.
+
+### Local SDR Color Grading (FFmpeg + `.cube` LUTs)
+
+```powershell
+video-tools grade "D:\Footage\clip.mov" -o "D:\Footage\clip-graded.mp4" `
+  --exposure=0.25 --contrast 1.08 --saturation 0.9 --warmth 0.08
+
+video-tools grade "D:\Footage\clip.mov" -o "D:\Footage\clip-lut.mp4" `
+  --lut "D:\LUTs\Look.cube"
+```
+
+### Headless Blender Automation
+
+```powershell
+blender-runner check
+blender-runner run examples/blender-sample.py
+blender-runner render scene.blend --start 1 --end 60 --out //out/frame_####
+```
+
+---
+
+## 🎨 Creative Skills & Scene Assets
+
+<details>
+<summary><strong>Browser Motion Graphics (Bang Motion)</strong> — GSAP/Three.js promos, openers & 6 explainer styles</summary>
+
+Use the bundled [`bang-motion` skill](.agents/skills/bang-motion/SKILL.md) (upstream: [bangtutorial/bang-motion](https://github.com/bangtutorial/bang-motion)) to build single-file `index.html` motion graphics, verify key frames, and export deterministic MP4s via Playwright Chromium + FFmpeg:
+
+```powershell
+# Capture key-second verification frames
+$env:URL="file:///D:/WORK/video-tools/out/my-opener/index.html?clean=1"
+node .agents/skills/bang-motion/scripts/snap.mjs out/my-opener/shots 1 4 8 12
+
+# Export deterministic PNG sequence and encode MP4
+node .agents/skills/bang-motion/scripts/export-frames.mjs
+ffmpeg -framerate 60 -i frames/f%05d.png -c:v libx264 -pix_fmt yuv420p -crf 16 out/my-opener.mp4
+```
+
+</details>
+
+<details>
+<summary><strong>Poster & Thumbnail Design (Design Poster)</strong> — art-directed thumbnails, covers & title cards</summary>
+
+Use the bundled [`design-poster` skill](.agents/skills/design-poster/SKILL.md) for thumbnails, social covers, promo graphics, and full-frame title cards with automated Python layout linting and Playwright/Pillow rendering.
+
+</details>
+
+<details>
+<summary><strong>FigCraft Scene Assets</strong> — custom vector/raster overlays for Remotion & HyperFrames</summary>
+
+Export transparent layers directly into a template's `public/assets/` folder and render them with `<Img src={staticFile('assets/title-card.png')} />`:
 
 ```powershell
 $figcraftCli = 'C:\Program Files\ArtCraft\FigCraft\figcraft-cli.exe'
@@ -47,136 +188,13 @@ New-Item -ItemType Directory -Path $assets -Force | Out-Null
   --out (Join-Path $assets 'title-card.png')
 ```
 
-In Remotion, use `<Img src={staticFile('assets/title-card.png')} />` with `Img` and `staticFile` imported from `remotion`. Point `--public-dir` at the template's `public` folder. In HyperFrames, put the export under the composition's `assets/` directory and reference it with a relative path such as `./assets/title-card.png`. Set the position, timing, and motion in the composition. Check the render over the actual footage for transparency, safe margins, and legibility.
+</details>
 
-## Poster design for video
+<details>
+<summary><strong>Programmatic Code Examples</strong> — Canvas 2D & Headless Blender in JavaScript</summary>
 
-Use the bundled [`design-poster` skill](.agents/skills/design-poster/SKILL.md) for thumbnails, covers, promo graphics, and title cards that fill the frame. Set the canvas dimensions from the destination, then check the design at full size and at thumbnail size. Use FigCraft for editable layout when requested, or the skill's HTML/SVG workflow. For graphics inside the edit, import the export using the [scene asset workflow](#figcraft-scene-assets) and set its timing in the composition.
-
-The skill includes a layout lint for exported layer trees. The lint runs with Python 3. The HTML renderer uses Python Playwright, Chromium or Chrome, and Pillow.
-
-## Browser motion graphics (Bang Motion)
-
-Use the bundled [`bang-motion` skill](.agents/skills/bang-motion/SKILL.md) (upstream: [bangtutorial/bang-motion](https://github.com/bangtutorial/bang-motion)) for browser-based motion graphics — openers, product promos, SaaS UI tours, bumpers, kinetic typography, and six explainer styles (continuous action, cartoon collage, visual journalism, white catalog, vintage sketch, and cartoon stage) built as a single `index.html`.
-
-Verification and MP4 frame export scripts live in `.agents/skills/bang-motion/scripts/` and use the repo's installed Playwright Chromium (falling back automatically if Puppeteer is absent):
-
-```powershell
-# Capture key-second verification frames
-$env:URL="file:///D:/WORK/video-tools/out/my-opener/index.html?clean=1"
-node .agents/skills/bang-motion/scripts/snap.mjs out/my-opener/shots 1 4 8 12
-
-# Export deterministic PNG sequence and encode MP4 with FFmpeg
-node .agents/skills/bang-motion/scripts/export-frames.mjs
-ffmpeg -framerate 60 -i frames/f%05d.png -c:v libx264 -pix_fmt yuv420p -crf 16 out/my-opener.mp4
-```
-
-## Tech Stack Overview
-
-| Category | Tool | Global Availability | Status |
-| :--- | :--- | :--- | :--- |
-| **3D Rendering** | **Three.js** | `npm i -g three`, local `node_modules` | Ready |
-| **2D Graphics** | **Canvas 2D** (`@napi-rs/canvas`) | `npm i -g @napi-rs/canvas`, local | Ready |
-| **Vector Motion** | **SVG** (`@resvg/resvg-js`) | `npm i -g @resvg/resvg-js`, local | Ready |
-| **Animation Engine** | **Anime.js** (`animejs`) | `npm i -g animejs`, local | Ready |
-| **Video authoring** | **Remotion**, **HyperFrames** | Project-local via `npx` | Installed with `npm install` |
-| **Beat analysis** | **librosa**, FFmpeg | `video-tools audio` | Python environment setup below |
-| **3D Automation** | **Blender Runner** | `blender-runner` (CLI & Module) | Ready |
-| **Runtime & Host** | **Python** (3.11.9), **Node.js** (v22), **FFmpeg** (v8.0), **Chrome**, **Blender** (v5.3.0) | Global system PATH & shims | Ready |
-
----
-
-## Global CLI Commands
-
-Run from any directory or terminal:
-
-```bash
-# Check status of graphics engines
-video-tools info
-
-# Render the BRITS Indonesia UTBK 2D Story Animation (with ElevenLabs narration)
-npm run video:brits
-
-# Blender headless runner commands
-blender-runner check
-blender-runner run <script.py> [--blend <file.blend>] [-- <script-args...>]
-blender-runner render <file.blend> --start 1 --end 60 --out //out/frame_####
-
-# Run verified rendering examples
-video-tools run-example cube     # Renders 3D wireframe cube to out/three_cube.mp4
-video-tools run-example star     # Renders 2D star animation to out/canvas_star.mp4
-video-tools run-example bezier   # Renders SVG bezier motion to out/svg_bezier.mp4
-video-tools run-example anime    # Renders Anime.js timeline motion to out/anime_motion.mp4
-```
-
-## Audio analysis for music videos
-
-The [onboarding script](#windows-onboarding) prepares the audio environment. To set it up manually from `D:\WORK\video-tools`, run:
-
-```powershell
-npm install
-py -3.11 -m venv .venv-audio
-& ./.venv-audio/Scripts/python.exe -m pip install -r requirements-audio.txt
-```
-
-With FFmpeg on `PATH`, run the CLI from any folder. It reads the first audio stream from a local file, including MP3, WAV, FLAC, M4A, and MP4.
-
-```powershell
-video-tools audio "D:\Music\my song.mp3" --fps 30 --cut-every 4 -o beats.json
-video-tools audio "D:\Music\my song.mp3" --bpm 120 --fps 30
-```
-
-Use `cuts[].frame` to place Remotion sequences and `cuts[].timeSeconds` to place HyperFrames clips. Use `beats` for rhythmic accents and `onsets` for individual attacks. Each marker includes a relative `strength` from 0 to 1. `--cut-every 4` starts from the first detected beat. The tool does not estimate downbeats or musical bars. If the detected attacks do not support a beat grid, `bpm` is `null` and the tool suggests cuts at spaced onsets. With no onsets, it returns an empty `cuts` array. Output goes to stdout when `-o` is omitted.
-
-From the tools directory, check the local render CLIs with `npx --no-install remotion versions` and `npx --no-install hyperframes doctor`.
-
-## Color grading
-
-For editable per-clip grades in Remotion, apply `colorCorrection()`, `curves()`, or `lut()` to the `effects` prop of `<Video>` from `@remotion/media`. The grade stays in the composition and can be adjusted before export. [Remotion color correction](https://www.remotion.dev/docs/color-correction)
-
-To grade a standalone SDR clip locally with FFmpeg, run the command from any folder:
-
-```powershell
-video-tools grade "D:\Footage\clip.mov" -o "D:\Footage\clip-graded.mp4" --exposure=0.25 --contrast 1.08 --saturation 0.9 --warmth 0.08
-video-tools grade "D:\Footage\clip.mov" -o "D:\Footage\clip-lut.mp4" --lut "D:\LUTs\Look.cube"
-```
-
-The command accepts exposure in stops, contrast, saturation, gamma, warmth, tint, and a 3D `.cube` LUT. The LUT runs after the adjustments and should match the source color space. The command writes a separate H.264 MP4 with AAC audio and refuses an existing output path. HDR footage requires a separate color-managed workflow. Run `video-tools grade --help` for argument ranges.
-
----
-
-## Directory Structure
-
-```
-D:\WORK\video-tools\
-├── bin\
-│   ├── video-tools.js      # Global CLI entrypoint
-│   └── blender-runner.js   # Global Blender headless runner CLI
-├── src\
-│   ├── index.js            # Unified export
-│   ├── blender-runner.js   # Blender process spawner and runner
-│   ├── canvas-runner.js    # Canvas 2D frame renderer to FFmpeg MP4
-│   ├── svg-runner.js       # Resvg vector frame renderer to FFmpeg MP4
-│   ├── three-runner.js     # Headless Chromium WebGL renderer for Three.js
-│   └── anime-runner.js     # Anime.js timeline evaluator
-├── examples\
-│   ├── three-cube.js       # 3D wireframe tesseract cube (matching slide)
-│   ├── canvas-star.js      # 2D star animation (matching slide)
-│   ├── svg-bezier.js       # SVG bezier curve with control lines (matching slide)
-│   ├── anime-box.js        # Anime.js staggered motion graphics
-│   └── blender-sample.py   # Headless Blender Python script
-├── out\                    # Generated MP4 video files
-├── package.json
-└── README.md
-```
-
----
-
-## Quick Example Usage in Code
-
-### Canvas 2D to MP4:
 ```javascript
-const { renderCanvasToVideo } = require('video-tools');
+const { renderCanvasToVideo, runBlenderScript } = require('video-tools');
 
 await renderCanvasToVideo({
   width: 1280,
@@ -185,18 +203,64 @@ await renderCanvasToVideo({
   duration: 3,
   outputPath: 'out/my_video.mp4',
   renderFrame: (ctx, { progress, width, height }) => {
-    ctx.fillStyle = '#000';
+    ctx.fillStyle = '#090D18';
     ctx.fillRect(0, 0, width, height);
     // Draw your 2D graphics...
-  }
+  },
 });
-```
-
-### Headless Blender Python Script:
-```javascript
-const { runBlenderScript } = require('video-tools');
 
 await runBlenderScript({
-  scriptPath: 'examples/blender-sample.py'
+  scriptPath: 'examples/blender-sample.py',
 });
 ```
+
+</details>
+
+---
+
+## 🧩 Tech Stack
+
+| Category | Stack |
+| :--- | :--- |
+| **Video Composition** | Remotion 4 (`@remotion/cli`), HyperFrames, FilmCraft |
+| **Motion & 3D Graphics** | Three.js, Canvas 2D (`@napi-rs/canvas`), SVG (`@resvg/resvg-js`), Anime.js, Blender (headless), EffectCraft, FigCraft |
+| **Voice, SFX & Music** | ElevenLabs (`eleven_v4`, `eleven_text_to_sound_v3`, `music_v2_5`) |
+| **Audio & Vision AI** | `faster-whisper` (word timestamps), `librosa` (beat/onset analysis), `rembg` / MediaPipe (roto matte), OpenCV |
+| **Media & Encoding** | FFmpeg 8.0 / FFprobe, `yt-dlp`, Playwright Chromium |
+
+---
+
+## 📁 Project Structure
+
+```text
+video-tools/
+├── bin/
+│   ├── video-tools.js             # Main CLI (formats, info, audio, grade, run-example)
+│   └── blender-runner.js          # Headless Blender CLI
+├── src/
+│   ├── elevenlabs-tts.mjs         # ElevenLabs TTS (eleven_v4) + .env.local auto-loader
+│   ├── elevenlabs-sfx.mjs         # ElevenLabs Sound Effects (eleven_text_to_sound_v3)
+│   ├── generate-video-audio.mjs   # End-to-end VO, SFX & Music (music_v2_5) pipeline
+│   ├── extract-matte.py           # Roto-brush alpha matte extractor for behind-subject type
+│   ├── audio-analysis.py          # Beat & onset detector (librosa)
+│   ├── video-grade.js             # Local FFmpeg SDR color grader + LUT support
+│   ├── three-runner.js            # Headless WebGL Three.js renderer
+│   ├── canvas-runner.js           # Canvas 2D -> FFmpeg MP4 renderer
+│   ├── svg-runner.js              # Resvg vector -> FFmpeg MP4 renderer
+│   ├── anime-runner.js            # Anime.js timeline evaluator
+│   └── blender-runner.js          # Blender process spawner
+├── templates/                     # Reusable Remotion & EffectCraft/FilmCraft templates
+├── samples/                       # Compressed reference MP4s & thumbnails
+├── scripts/onboard.ps1            # One-command Windows toolchain setup & verifier
+├── examples/                      # Minimal Three.js, Canvas, SVG, Anime.js & Blender demos
+├── video-style.md                 # Editorial craft & style guide
+└── ROADMAP.md                     # Production workflow & Phase 2 web app roadmap
+```
+
+---
+
+<div align="center">
+
+If this pipeline saves you hours of timeline editing, consider giving it a ⭐ on GitHub!
+
+</div>
